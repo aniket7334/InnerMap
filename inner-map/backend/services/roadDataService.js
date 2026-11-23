@@ -150,6 +150,26 @@ function list() {
   });
 }
 
+/**
+ * Road data state for a place (the map area covering most of the bounds), for a download that
+ * found no ready road data: an area whose road data is missing or failed is (re)built now.
+ * Returns null when no map area of this server covers the bounds.
+ */
+function stateForBounds(b) {
+  const overlap = (a) => Math.max(0, Math.min(a.east, b.east) - Math.max(a.west, b.west)) * Math.max(0, Math.min(a.north, b.north) - Math.max(a.south, b.south));
+  const best = registryAreas()
+    .map((a) => ({ a, o: overlap(a.bounds) }))
+    .filter((x) => x.o > 0)
+    .sort((x, y) => y.o - x.o)[0];
+  if (!best) return null;
+  let entry = list().find((x) => x.id === best.a.id);
+  if (entry && (entry.status === 'missing' || entry.status === 'failed')) {
+    requestBuild(best.a.id, { manual: true });
+    entry = list().find((x) => x.id === best.a.id);
+  }
+  return entry;
+}
+
 /** Ready graphs of map areas: [{ id, file, bounds }]. */
 function readyGraphs() {
   return registryAreas()
@@ -157,4 +177,4 @@ function readyGraphs() {
     .map((a) => ({ id: a.id, name: a.name, file: graphFile(a.id), bounds: a.bounds }));
 }
 
-module.exports = { requestBuild, backfill, list, readyGraphs };
+module.exports = { requestBuild, backfill, list, readyGraphs, stateForBounds };

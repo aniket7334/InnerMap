@@ -4,7 +4,7 @@
 // {
 //   format: 'innermap-routing-1', bounds, source, license, builtAt,
 //   names:   [street names],                       (index 0 = no name)
-//   nodeId:  [OSM node id per junction],
+//   nodeId:  [OSM node id per junction]   (server copy only; the compact format, compact.mjs, has none),
 //   nodeLat: [int, 1e-6 degrees], nodeLon: [...],
 //   edgeA, edgeB:  [node index], edgeLen: [decimetres], edgeCls: [CLASSES index],
 //   edgeFlags: [access bits], edgeSpeed: [car km/h], edgeName: [names index],
@@ -121,9 +121,9 @@ export function subsetGraph(g, b) {
   const node = (i) => {
     let j = map.get(i);
     if (j === undefined) {
-      j = out.nodeId.length;
+      j = out.nodeLat.length;
       map.set(i, j);
-      out.nodeId.push(g.nodeId[i]);
+      if (g.nodeId) out.nodeId.push(g.nodeId[i]);
       out.nodeLat.push(g.nodeLat[i]);
       out.nodeLon.push(g.nodeLon[i]);
     }
@@ -160,13 +160,16 @@ export function subsetGraph(g, b) {
   };
 }
 
-/** Merge graphs (e.g. two downloaded areas) into one, joining shared OSM junctions. */
+/**
+ * Merge graphs (e.g. two downloaded areas) into one, joining shared junctions. Junctions are
+ * matched by position (1e-6 degrees, ~10 cm): the compact format stores no OSM node ids.
+ */
 export function mergeGraphs(graphs) {
   if (graphs.length === 1) return graphs[0];
   // A mode is only available if every merged area supports it (older areas lack 'motorcycle').
   const profiles = ['car', 'bike', 'foot', 'motorcycle'].filter((p) => graphs.every((g) => (g.profiles || ['car', 'bike', 'foot']).includes(p)));
   const out = {
-    format: FORMAT, profiles, names: [''], nodeId: [], nodeLat: [], nodeLon: [],
+    format: FORMAT, profiles, names: [''], nodeLat: [], nodeLon: [],
     edgeA: [], edgeB: [], edgeLen: [], edgeCls: [], edgeFlags: [], edgeSpeed: [], edgeName: [],
     shapeOff: [0], shape: [], bounds: null,
   };
@@ -175,19 +178,20 @@ export function mergeGraphs(graphs) {
   const seenEdge = new Set();
   for (const g of graphs) {
     const node = (i) => {
-      const id = g.nodeId[i];
+      const id = `${g.nodeLat[i]},${g.nodeLon[i]}`;
       let j = nodeMap.get(id);
       if (j === undefined) {
-        j = out.nodeId.length;
+        j = out.nodeLat.length;
         nodeMap.set(id, j);
-        out.nodeId.push(id);
         out.nodeLat.push(g.nodeLat[i]);
         out.nodeLon.push(g.nodeLon[i]);
       }
       return j;
     };
     for (let e = 0; e < g.edgeA.length; e += 1) {
-      const key = `${g.nodeId[g.edgeA[e]]}-${g.nodeId[g.edgeB[e]]}-${g.edgeLen[e]}`;
+      const a = g.edgeA[e];
+      const b = g.edgeB[e];
+      const key = `${g.nodeLat[a]},${g.nodeLon[a]}-${g.nodeLat[b]},${g.nodeLon[b]}-${g.edgeLen[e]}`;
       if (seenEdge.has(key)) continue; // same road in both areas
       seenEdge.add(key);
       out.edgeA.push(node(g.edgeA[e]));

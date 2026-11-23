@@ -28,9 +28,10 @@ function shared() {
   if (!sharedPromise) {
     const base = path.join(__dirname, '..', '..', 'shared', 'routing');
     const url = (f) => require('url').pathToFileURL(path.join(base, f)).href;
-    sharedPromise = Promise.all([import(url('graph.mjs')), import(url('router.mjs'))]).then(([graph, router]) => ({
+    sharedPromise = Promise.all([import(url('graph.mjs')), import(url('router.mjs')), import(url('compact.mjs'))]).then(([graph, router, compact]) => ({
       ...graph,
       ...router,
+      ...compact,
     }));
   }
   return sharedPromise;
@@ -119,9 +120,28 @@ function mainGraphInfo() {
 }
 
 /** gzip-compressed JSON of the graph cut to bounds (cached, small LRU). */
-async function graphSubsetGz(bounds) {
+/**
+ * Road graph for an area as JSON (gzip) - or, with compact=true, in the compact binary format
+ * (shared/routing/compact.mjs, gzip-compressed), which the app stores as it is.
+ */
+async function graphSubsetGz(bounds, compact = false) {
   const c = graphForBounds(bounds);
-  if (!c) throw new HttpError(404, 'No road data for this area on the server yet. It is built automatically for every map area - try again in a few minutes.');
+  if (!c) {
+    // not ready yet (a new map area's road data takes a minute or two to build): say so, so the
+    // app can wait for it instead of failing
+    const state = require('./roadDataService').stateForBounds(bounds);
+    if (state && (state.status === 'building' || state.status === 'queued')) {
+      const pct = state.progress != null ? ` (${Math.round(state.progress * 100)}%)` : '';
+      throw new HttpError(409, `The server is still preparing road data for ${state.name}${pct}. It downloads automatically when it is ready.`, {
+        code: 'road-data-building',
+        area: state.id,
+        progress: state.progress,
+        retryAfter: 15,
+      });
+    }
+    if (state?.status === 'skipped') throw new HttpError(404, `Road data for ${state.name} is not built on this server.`);
+    throw new HttpError(404, 'This server has no road data for this place. Download a map area here first (the Download page) - its road data is prepared automatically.');
+  }
   const gb = c.graph.bounds;
   const b = {
     south: Math.max(bounds.south, gb.south),
@@ -132,11 +152,11 @@ async function graphSubsetGz(bounds) {
   if (b.south >= b.north || b.west >= b.east) {
     throw new HttpError(404, 'The requested area is outside the routing data on this server.');
   }
-  const key = [b.south, b.west, b.north, b.east].map((v) => v.toFixed(5)).join(',');
+  const key = [b.south, b.west, b.north, b.east].map((v) => v.toFixed(5)).join(',') + (compact ? '|compact' : '');
   if (!c.subsets.has(key)) {
-    const { subsetGraph } = await shared();
+    const { subsetGraph, encodeGraph } = await shared();
     const sub = subsetGraph(c.graph, b);
-    const gz = zlib.gzipSync(JSON.stringify(sub), { level: 6 });
+    const gz = compact ? zlib.gzipSync(encodeGraph(sub), { level: 9 }) : zlib.gzipSync(JSON.stringify(sub), { level: 6 });
     c.subsets.set(key, { gz, edges: sub.edgeA.length, bounds: b });
     if (c.subsets.size > 8) c.subsets.delete(c.subsets.keys().next().value);
   }

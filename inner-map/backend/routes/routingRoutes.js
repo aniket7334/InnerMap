@@ -1,6 +1,7 @@
 // GET /api/routing/info                 online provider + offline routing data available here
 // GET /api/routing/route?profile=car&from=lat,lng&to=lat,lng   online route (via the provider)
 // GET /api/routing/graph?south=&west=&north=&east=             road graph for offline routing (gzip JSON)
+//     ...&format=compact   the same in the compact binary format (a .gz file the app stores as is)
 // GET /api/routing/areas                road data of each map area (ready / building / missing)
 // POST /api/routing/areas/:id/build     build the road data of a map area now
 const router = require('express').Router();
@@ -64,7 +65,18 @@ router.get(
     const [south, west, north, east] = b;
     if (south >= north || west >= east) throw new HttpError(400, 'Invalid bounds');
     if ((north - south) * (east - west) > 4) throw new HttpError(400, 'Area too large for one download');
-    const sub = await routing.graphSubsetGz({ south, west, north, east });
+    const compact = req.query.format === 'compact';
+    const sub = await routing.graphSubsetGz({ south, west, north, east }, compact);
+    if (compact) {
+      // the body is the gzip file itself (no Content-Encoding): the app keeps it compressed
+      res.set({
+        'Content-Type': 'application/octet-stream',
+        'Cache-Control': 'private, max-age=3600',
+        'X-Road-Segments': String(sub.edges),
+        'X-Road-Format': 'innermap-routing-2',
+      });
+      return res.send(sub.gz);
+    }
     res.set({
       'Content-Type': 'application/json',
       'Content-Encoding': 'gzip',

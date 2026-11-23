@@ -85,7 +85,7 @@ export function prepare(g, profile) {
     err.code = 'profile-unsupported';
     throw err;
   }
-  const n = g.nodeId.length;
+  const n = g.nodeLat.length;
   const m = g.edgeA.length;
   const deg = new Uint32Array(n + 1);
   const allowed = new Uint8Array(m); // bit 1 = A->B, bit 2 = B->A
@@ -252,7 +252,7 @@ export function route(r, from, to) {
   if (!t) return { ok: false, reason: 'end-off-road', message: `The destination is more than ${MAX_SNAP_METERS} m from any road in the downloaded data.` };
 
   const { g, off, to: adjTo, via, dir, cost, allowed, maxSpeed } = r;
-  const n = g.nodeId.length;
+  const n = g.nodeLat.length;
   const ms = maxSpeed / 3.6;
   const timeOf = (e, meters) => meters / (speedOf(g, e, r.profile) / 3.6);
 

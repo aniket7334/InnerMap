@@ -146,13 +146,31 @@ async function downloadRoutingDataJob(regionId) {
   if (!navigator.onLine) throw new Error('Connect to the internet to download road data.');
   emit(await patchRegion(regionId, { routing: { status: 'downloading' } }));
   try {
-    const { graph, bytes } = await fetchRoadGraph(region.bounds);
+    // A new map area's road data is built on the server a minute or two after the map: wait for
+    // it ("Preparing road data…") instead of failing, up to ~20 minutes.
+    let fetched = null;
+    const giveUpAt = Date.now() + 20 * 60 * 1000;
+    while (!fetched) {
+      try {
+        fetched = await fetchRoadGraph(region.bounds);
+      } catch (err) {
+        const info = err.response?.data?.errors;
+        if (err.response?.status !== 409 || info?.code !== 'road-data-building' || Date.now() > giveUpAt) throw err;
+        if (!(await getRegion(regionId))) return; // the map was deleted meanwhile
+        emit(await patchRegion(regionId, { routing: { status: 'downloading', waiting: true, progress: info.progress ?? null } }));
+        await sleep(Math.max(5, Math.min(60, info.retryAfter || 15)) * 1000);
+      }
+    }
+    emit(await patchRegion(regionId, { routing: { status: 'downloading', waiting: false } }));
+    const { graph, packed, bytes } = fetched;
     await saveRoutingData({
       regionId,
       userId: region.userId,
       name: region.name,
       bounds: graph.bounds || region.bounds,
-      graph,
+      format: 'innermap-routing-2',
+      packed, // compact road data, still gzip-compressed (unpacked only to calculate a route)
+      profiles: graph.profiles,
       bytes,
       edges: graph.edgeA.length,
       builtAt: graph.builtAt,

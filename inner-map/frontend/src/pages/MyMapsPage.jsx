@@ -382,7 +382,9 @@ export default function MyMapsPage() {
                 const pct = r.tileCount ? Math.round((r.doneCount / r.tileCount) * 100) : 0;
                 const side =
                   r.routing?.status === 'downloading'
-                    ? 'Road data…'
+                    ? r.routing.waiting
+                      ? `Preparing road data${r.routing.progress != null ? ` ${Math.round(r.routing.progress * 100)}%` : '…'}`
+                      : 'Road data…'
                     : r.status === 'completed'
                       ? formatBytes(totalSize(r))
                       : r.status === 'downloading'

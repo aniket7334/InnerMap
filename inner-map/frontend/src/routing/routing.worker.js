@@ -4,6 +4,7 @@
 import { getDB } from '../offline/db';
 import { mergeGraphs } from '../../../shared/routing/graph.mjs';
 import { prepare, route } from '../../../shared/routing/router.mjs';
+import { unpackGraph } from '../../../shared/routing/compact.mjs';
 
 let cache = { key: '', graph: null, prepared: {} };
 
@@ -13,7 +14,9 @@ async function loadGraph(regionIds) {
   const db = await getDB();
   const recs = (await Promise.all(regionIds.map((id) => db.get('routing', id)))).filter(Boolean);
   if (!recs.length) throw new Error('No offline road data is stored for this area.');
-  const graph = mergeGraphs(recs.map((r) => r.graph));
+  // compact road data is unpacked here, only for routing (older JSON records still work)
+  const graphs = await Promise.all(recs.map((r) => (r.packed ? unpackGraph(r.packed) : r.graph)));
+  const graph = mergeGraphs(graphs);
   cache = { key, graph, prepared: {} };
   return cache;
 }

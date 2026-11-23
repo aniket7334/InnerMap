@@ -2,14 +2,15 @@
 // every downloaded map that has no road data yet gets it in the background (one at a time),
 // for the areas the server has road data for. Offline directions then simply work - no need to
 // remember "Add road data". Renders nothing.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../hooks/AuthContext';
 import { useConnectivity } from '../hooks/ConnectivityContext';
 import { useRegions } from '../hooks/useRegions';
 import { fetchRoutingInfo } from '../services/routingApi';
 import { downloadRoutingData } from '../offline/downloadManager';
 
-const RETRY_AFTER_MS = 10 * 60 * 1000; // a map whose road data could not be fetched: try again later
+const RETRY_AFTER_MS = 3 * 60 * 1000; // a map whose road data could not be fetched: try again later
+const TICK_MS = 60 * 1000; // look again regularly (otherwise a retry waited for some other change)
 
 const overlaps = (a, b) => a && b && a.west < b.east && a.east > b.west && a.south < b.north && a.north > b.south;
 
@@ -19,6 +20,11 @@ export default function RoadDataSync() {
   const { regions } = useRegions(user?.id);
   const busy = useRef(false);
   const tried = useRef(new Map()); // region id -> time of the last failed try
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), TICK_MS);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     if (!user || status !== 'online' || busy.current) return;
@@ -34,7 +40,12 @@ export default function RoadDataSync() {
     (async () => {
       try {
         const info = await fetchRoutingInfo();
-        const coverage = info?.offline?.coverage || (info?.offline?.available && info.offline.bounds ? [info.offline.bounds] : []);
+        const coverage = [
+          ...(info?.offline?.coverage || (info?.offline?.available && info.offline.bounds ? [info.offline.bounds] : [])),
+          // map areas whose road data the server is still preparing (or has to build): the
+          // download waits for it
+          ...(info?.offline?.areas || []).filter((a) => a.status !== 'skipped').map((a) => a.bounds),
+        ];
         for (const r of missing) {
           if (!coverage.some((c) => overlaps(c, r.bounds))) continue; // no road data on the server for this map (yet)
           try {
@@ -50,7 +61,7 @@ export default function RoadDataSync() {
         busy.current = false;
       }
     })();
-  }, [user, status, regions]);
+  }, [user, status, regions, tick]);
 
   return null;
 }

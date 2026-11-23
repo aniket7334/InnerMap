@@ -11,6 +11,7 @@ import { calculateRoute } from '../routing/routingManager';
 import { prepareNav, progressAt, isOffRoute } from '../routing/navProgress';
 import { formatDistance } from '../maps/geo';
 import Icon from './Icon';
+import { speak, stopSpeaking, voiceAvailable, onSpoken, phrases } from '../routing/voice';
 
 const MODE_LABEL = { car: 'Driving', motorcycle: 'Motorbike', foot: 'Walking', bike: 'Cycling' };
 const OFF_ROUTE_FIXES = 3; // consecutive fixes off the route before re-routing
@@ -68,17 +69,6 @@ export function TurnArrow({ kind, size = 44 }) {
 const fmtMin = (s) => Math.max(0, Math.round(s / 60));
 const fmtLeft = (m) => (m >= 1000 ? { v: (m / 1000).toFixed(m >= 10000 ? 0 : 1), u: 'km' } : { v: String(Math.round(m / 10) * 10), u: 'm' });
 
-function speak(text) {
-  try {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 1;
-    window.speechSynthesis.speak(u);
-  } catch {
-    /* no voices on this device */
-  }
-}
 
 export default function NavigationView({ userId, nav: navState, onRoute, onStop, onProgress, following = true, onRecenter }) {
   const { position, fixStatus, quality, tracking, startTracking, errorType, approximate } = useLocation();
@@ -88,7 +78,7 @@ export default function NavigationView({ userId, nav: navState, onRoute, onStop,
   const [rerouteError, setRerouteError] = useState(null);
   const [voice, setVoice] = useState(() => {
     try {
-      return localStorage.getItem(VOICE_KEY) === 'on';
+      return localStorage.getItem(VOICE_KEY) !== 'off'; // voice guidance is on unless switched off
     } catch {
       return false;
     }
@@ -99,7 +89,21 @@ export default function NavigationView({ userId, nav: navState, onRoute, onStop,
   const lastReroute = useRef(0);
   const nav = useMemo(() => prepareNav(route), [route]);
   const live = fixStatus === 'live';
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const canSpeak = voiceAvailable();
+  // what was said last, shown under the instruction card for a few seconds
+  const [said, setSaid] = useState(null);
+  useEffect(
+    () =>
+      onSpoken((x) => {
+        setSaid(x);
+      }),
+    []
+  );
+  useEffect(() => {
+    if (!said) return undefined;
+    const t = setTimeout(() => setSaid(null), 5000);
+    return () => clearTimeout(t);
+  }, [said]);
 
   useEffect(() => {
     if (!tracking) startTracking();
@@ -118,11 +122,7 @@ export default function NavigationView({ userId, nav: navState, onRoute, onStop,
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       lock?.release?.().catch(() => {});
-      try {
-        window.speechSynthesis?.cancel();
-      } catch {
-        /* ignore */
-      }
+      stopSpeaking();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -151,7 +151,7 @@ export default function NavigationView({ userId, nav: navState, onRoute, onStop,
       onRoute(next);
       offCount.current = 0;
       setJoined(false);
-      if (voice) speak('Route recalculated.');
+      if (voice) speak(phrases.rerouted());
     } catch (err) {
       setRerouteError(err.message || 'Could not calculate a new route.');
     } finally {
@@ -176,30 +176,44 @@ export default function NavigationView({ userId, nav: navState, onRoute, onStop,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position?.timestamp]);
 
-  // Spoken directions: once well before a turn and once just before it, and on arrival.
+  // Spoken directions (online and offline routes alike):
+  //   start: the first instruction and the next turn;
+  //   before each turn: early on fast roads (~1 km), "In 300 metres, turn left onto X", and
+  //   "Turn left now" just before it; "Go straight for 2 kilometres" on long stretches;
+  //   arrival with the place name. Each once per turn (per route).
   const spoken = useRef(new Set());
   useEffect(() => {
     if (!voice || !progress) return;
     const n = progress.next;
-    const key = (tag) => `${route.calculatedAt || ''}|${n ? n.at : 'end'}|${tag}`;
+    const once = (tag, text) => {
+      const k = `${route.calculatedAt || ''}|${n ? n.at : 'end'}|${tag}`;
+      if (spoken.current.has(k)) return false;
+      spoken.current.add(k);
+      speak(text);
+      return true;
+    };
     if (progress.arrived) {
-      if (!spoken.current.has(key('arrived'))) {
-        spoken.current.add(key('arrived'));
-        speak('You have arrived at your destination.');
-      }
+      once('arrived', phrases.arrived(navState.toLabel));
       return;
     }
     if (!n) return;
-    const far = navState.profile === 'foot' ? 80 : 300;
-    const near = navState.profile === 'foot' ? 20 : 60;
-    if (progress.toNext <= near && !spoken.current.has(key('near'))) {
-      spoken.current.add(key('near'));
-      spoken.current.add(key('far'));
-      speak(n.text);
-    } else if (progress.toNext <= far && progress.toNext > near && !spoken.current.has(key('far'))) {
-      spoken.current.add(key('far'));
-      speak(`In ${formatDistance(Math.round(progress.toNext / 10) * 10)}, ${n.text}`);
+    const walking = navState.profile === 'foot';
+    const early = walking ? 150 : 1000;
+    const far = walking ? 80 : 300;
+    const near = walking ? 20 : 50;
+    const startKey = `${route.calculatedAt || ''}|start`;
+    if (!spoken.current.has(startKey)) {
+      spoken.current.add(startKey);
+      const first = nav.steps[0]?.text;
+      if (first && first !== n.text) speak(phrases.start(first, progress.toNext, n.text));
+      else speak(phrases.ahead(progress.toNext, n.text));
+      if (progress.toNext <= far) spoken.current.add(`${route.calculatedAt || ''}|${n.at}|far`);
+      return;
     }
+    if (progress.toNext <= near) once('now', phrases.now(n.text));
+    else if (progress.toNext <= far) once('far', phrases.ahead(progress.toNext, n.text));
+    else if (progress.toNext <= early && progress.toNext > far * 1.8 && !walking) once('early', phrases.ahead(progress.toNext, n.text));
+    else if (progress.toNext > 2000) once('straight', phrases.straight(progress.toNext));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice, progress?.toNext, progress?.arrived]);
 
@@ -211,8 +225,8 @@ export default function NavigationView({ userId, nav: navState, onRoute, onStop,
     } catch {
       /* ignore */
     }
-    if (v) speak('Voice guidance on.');
-    else window.speechSynthesis?.cancel();
+    if (v) speak(progress?.next ? phrases.ahead(progress.toNext, progress.next.text) : 'Voice guidance on.');
+    else stopSpeaking();
   };
 
   // what to show
@@ -272,6 +286,16 @@ export default function NavigationView({ userId, nav: navState, onRoute, onStop,
         )}
         {next && progress && !progress.arrived && !offStart && <div className="nv-full">{next.text}</div>}
       </div>
+
+      {voice && said && (
+        <div className="nv-say" role="status" aria-live="polite">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+            <path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <span>{said.text}</span>
+        </div>
+      )}
 
       {(rerouteError || (joined && progress && !progress.arrived && isOffRoute(progress, position.accuracy) && !rerouting)) && (
         <div className={`nv-warn ${rerouteError ? 'error' : ''}`}>

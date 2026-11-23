@@ -5267,3 +5267,48 @@ html.no-scroll body {
     max-width: 520px;
   }
 }
+
+/* navigation: what the voice just said, under the instruction card */
+.nv-say {
+  position: absolute;
+  top: calc(12px + 112px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(440px, calc(100% - 96px));
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.88);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
+  animation: nv-say-in 0.25s ease-out;
+}
+.nv-say svg {
+  flex: none;
+  color: #8ab4f8;
+}
+@keyframes nv-say-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+.nv-banner:has(.nv-then) ~ .nv-say {
+  top: calc(12px + 140px);
+}
+@media (max-width: 640px) {
+  .nv-say {
+    top: calc(8px + 104px);
+    max-width: calc(100% - 24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-say {
+    animation: none;
+  }
+}

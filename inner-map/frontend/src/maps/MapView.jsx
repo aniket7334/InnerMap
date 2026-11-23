@@ -672,15 +672,23 @@ export default function MapView({
           acc += seg;
         }
       }
-      const w = navigating ? 8 : 5;
-      L.polyline(route.geometry, { color: '#ffffff', weight: w + 4, opacity: 0.95, interactive: false }).addTo(layer);
-      if (passed) L.polyline(passed, { color: '#9aa5b1', weight: w, opacity: 0.95, interactive: false }).addTo(layer);
-      L.polyline(ahead, {
-        color: navigating ? '#1a73e8' : route.mode === 'offline' ? '#0b6e64' : '#2563eb',
-        weight: w,
-        opacity: 0.95,
-        interactive: false,
-      }).addTo(layer);
+      const color = navigating ? '#1a73e8' : route.mode === 'offline' ? '#0b6e64' : '#2563eb';
+      if (route.profile === 'foot') {
+        // walking: round dots with a white ring (like Google Maps); the part already walked in grey
+        const dot = navigating ? 10 : 8;
+        const dashArray = `0 ${navigating ? 18 : 14}`;
+        const dots = (pts, c) => {
+          L.polyline(pts, { color: '#ffffff', weight: dot + 4, opacity: 1, lineCap: 'round', dashArray, interactive: false }).addTo(layer);
+          L.polyline(pts, { color: c, weight: dot, opacity: 1, lineCap: 'round', dashArray, interactive: false }).addTo(layer);
+        };
+        if (passed) dots(passed, '#9aa5b1');
+        dots(ahead, color);
+      } else {
+        const w = navigating ? 8 : 5;
+        L.polyline(route.geometry, { color: '#ffffff', weight: w + 4, opacity: 0.95, interactive: false }).addTo(layer);
+        if (passed) L.polyline(passed, { color: '#9aa5b1', weight: w, opacity: 0.95, interactive: false }).addTo(layer);
+        L.polyline(ahead, { color, weight: w, opacity: 0.95, interactive: false }).addTo(layer);
+      }
     }
     if (endpoints?.start) {
       L.marker([endpoints.start.lat, endpoints.start.lng], { icon: endpointIcon('start'), title: 'Start', keyboard: false }).addTo(layer);

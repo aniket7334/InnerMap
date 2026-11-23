@@ -75,6 +75,9 @@ import NavigationView from '../components/NavigationView';
 import { OfflineModeToggle } from '../components/ConnectionNotice';
 import { splashState, MIN_SHOW_MS } from '../components/splashState';
 import Icon from '../components/Icon';
+
+const WALK_BLUE = Color.fromCssColorString('#1a73e8');
+const WALK_GREY = Color.fromCssColorString('#9aa5b1');
 import { formatBytes } from '../offline/storage';
 import { confirmDialog } from '../components/ConfirmDialog';
 
@@ -262,6 +265,8 @@ export default function GlobePage() {
   const [showTransit, setShowTransit] = useState(sb.transit ?? false);
   const [showTraffic, setShowTraffic] = useState(Boolean(TRAFFIC_SOURCE) && (sb.traffic ?? false));
   const [follow, setFollow] = useState(false);
+  // turn-by-turn navigation on the Earth: { route, profile, to, toLabel }
+  const [nav, setNav] = useState(null);
   const [offline, setOffline] = useState({ supported: true, ready: false });
   const [caching, setCaching] = useState(null); // { done, total }
   const [menu, setMenu] = useState(null); // open menu id
@@ -1063,9 +1068,10 @@ export default function GlobePage() {
   }, [tracking, position, fixStatus]);
   useEffect(() => {
     if (!ready || !userEntitiesRef.current) return;
-    setUserTrail(userEntitiesRef.current, tracking ? trip.points : []);
+    // while navigating, the route itself shows the way already travelled (grey): no extra trail
+    setUserTrail(userEntitiesRef.current, tracking && !nav ? trip.points : []);
     viewerRef.current?.scene.requestRender();
-  }, [ready, trip, tracking]);
+  }, [ready, trip, tracking, nav]);
   // moving the globe yourself pauses following (the location button brings you back)
   const followRef = useRef(follow);
   followRef.current = follow;
@@ -1217,8 +1223,6 @@ export default function GlobePage() {
   const [exploreResults, setExploreResults] = useState([]);
   const [exploreSelected, setExploreSelected] = useState(null);
   const [exploreRoute, setExploreRoute] = useState(null);
-  // turn-by-turn navigation on the Earth: { route, profile, to, toLabel }
-  const [nav, setNav] = useState(null);
   const [exploreOpen, setExploreOpen] = useState(false); // phones: the panel is a sheet opened on demand
   /** The area in view (for "Search this area"), or null when too far out to mean a place. */
   const getViewBox = () => {
@@ -1284,6 +1288,68 @@ export default function GlobePage() {
     if (r) flyToPoint(r.lat, r.lng, Math.min(Math.max(camera.height || 3000, 900), 4000), 1.4);
   };
   // the route on the globe
+  const walkDotsRef = useRef([]); // walking route dots: [{ entity, at (metres along), grey }]
+  const [navDone, setNavDone] = useState(0); // metres of the route already travelled (navigation)
+  useEffect(() => {
+    let changed = false;
+    for (const d of walkDotsRef.current) {
+      const grey = d.at < navDone;
+      if (grey !== d.grey) {
+        d.grey = grey;
+        d.entity.point.color = grey ? WALK_GREY : WALK_BLUE;
+        changed = true;
+      }
+    }
+    if (changed) viewerRef.current?.scene.requestRender();
+  }, [navDone]);
+  const walkRouteRef = useRef(null); // { route, step } of a walking route shown as dots
+  const navDoneRef = useRef(0);
+  navDoneRef.current = navDone;
+  /** (Re)draw the walking dots about 16 screen pixels apart at the current zoom. */
+  const drawWalkDots = () => {
+    const w = walkRouteRef.current;
+    const ds = sourcesRef.current.exploreRoute;
+    const viewer = viewerRef.current;
+    if (!w || !ds || !viewer) return;
+    const g = w.route.geometry;
+    let total = 0;
+    for (let i = 1; i < g.length; i += 1) total += distanceMeters(g[i - 1][0], g[i - 1][1], g[i][0], g[i][1]);
+    const cam = viewer.camera;
+    const h = Math.max(50, cam.positionCartographic.height / Math.max(0.3, Math.sin(-cam.pitch)));
+    const metresPerPixel = (2 * h * Math.tan((cam.frustum.fov || 1) / 2)) / Math.max(1, viewer.scene.canvas.clientHeight);
+    const step = Math.min(Math.max(4, metresPerPixel * 16), Math.max(4, total / 12));
+    if (w.step && Math.abs(step - w.step) / w.step < 0.25) return; // about the same: keep them
+    w.step = step;
+    for (const d of walkDotsRef.current) ds.entities.remove(d.entity);
+    walkDotsRef.current = [];
+    const done = navDoneRef.current;
+    let acc = 0;
+    let next = 0;
+    for (let i = 1; i < g.length && walkDotsRef.current.length < 1500; i += 1) {
+      const seg = distanceMeters(g[i - 1][0], g[i - 1][1], g[i][0], g[i][1]);
+      while (next <= acc + seg) {
+        const t = seg ? (next - acc) / seg : 0;
+        const grey = next < done;
+        const entity = ds.entities.add({
+          position: Cartesian3.fromDegrees(g[i - 1][1] + (g[i][1] - g[i - 1][1]) * t, g[i - 1][0] + (g[i][0] - g[i - 1][0]) * t, 4),
+          point: { pixelSize: 9, color: grey ? WALK_GREY : WALK_BLUE, outlineColor: Color.WHITE, outlineWidth: 2.5, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+        });
+        walkDotsRef.current.push({ entity, at: next, grey });
+        next += step;
+      }
+      acc += seg;
+    }
+    viewer.scene.requestRender();
+  };
+  const drawWalkDotsRef = useRef(drawWalkDots);
+  drawWalkDotsRef.current = drawWalkDots;
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!ready || !viewer) return undefined;
+    const onMoved = () => drawWalkDotsRef.current();
+    viewer.camera.moveEnd.addEventListener(onMoved);
+    return () => viewer.camera.moveEnd.removeEventListener(onMoved);
+  }, [ready]);
   const showRoute = (route, fly, alternatives = []) => {
     const ds = sourcesRef.current.exploreRoute;
     const viewer = viewerRef.current;
@@ -1306,18 +1372,27 @@ export default function GlobePage() {
       const altMaterial = new PolylineOutlineMaterialProperty({ color: Color.fromCssColorString('#9aa9bf'), outlineColor: Color.fromCssColorString('#5b6b80'), outlineWidth: 1.5 });
       ds.entities.add({ polyline: { positions: Cartesian3.fromDegreesArrayHeights(ap), width: 6, arcType: ArcType.GEODESIC, material: altMaterial, depthFailMaterial: altMaterial } });
     }
-    const pts = [];
-    for (const [lat, lng] of route.geometry) pts.push(lng, lat, 4);
-    const routeMaterial = new PolylineOutlineMaterialProperty({ color: Color.fromCssColorString('#1a73e8'), outlineColor: Color.WHITE, outlineWidth: 2 });
-    ds.entities.add({
-      polyline: {
-        positions: Cartesian3.fromDegreesArrayHeights(pts),
-        width: 7,
-        arcType: ArcType.GEODESIC,
-        material: routeMaterial,
-        depthFailMaterial: routeMaterial,
-      },
-    });
+    walkDotsRef.current = [];
+    walkRouteRef.current = null;
+    if (route.profile === 'foot') {
+      // walking: round blue dots with a white ring (like Google Maps), spaced for the current
+      // zoom and re-spaced after zooming; dots already walked past turn grey (navDone effect)
+      walkRouteRef.current = { route, step: 0 };
+      drawWalkDots();
+    } else {
+      const pts = [];
+      for (const [lat, lng] of route.geometry) pts.push(lng, lat, 4);
+      const routeMaterial = new PolylineOutlineMaterialProperty({ color: Color.fromCssColorString('#1a73e8'), outlineColor: Color.WHITE, outlineWidth: 2 });
+      ds.entities.add({
+        polyline: {
+          positions: Cartesian3.fromDegreesArrayHeights(pts),
+          width: 7,
+          arcType: ArcType.GEODESIC,
+          material: routeMaterial,
+          depthFailMaterial: routeMaterial,
+        },
+      });
+    }
     const first = route.geometry[0];
     const last = route.geometry[route.geometry.length - 1];
     ds.entities.add({
@@ -1372,10 +1447,12 @@ export default function GlobePage() {
         duration: 1.6,
       });
     }
+    setNavDone(0);
     setNav({ route, profile: route.profile || 'car', to: { lat: to.lat, lng: to.lng }, toLabel: end?.label || to.label || 'Destination' });
   };
   const stopNavigation = () => {
     setNav(null);
+    setNavDone(0);
     setExploreOpen(true);
   };
   const openRouteInMap = (route, end) =>
@@ -1728,6 +1805,7 @@ export default function GlobePage() {
             setNav((n) => (n ? { ...n, route: r } : n));
           }}
           onStop={stopNavigation}
+          onProgress={setNavDone}
           following={follow}
           onRecenter={() => setFollow(true)}
         />

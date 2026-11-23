@@ -28,6 +28,10 @@ router.post(
   asyncHandler(ctrl.login)
 );
 
+// "Continue with Google" (Google Identity Services ID token)
+router.get('/google/config', ctrl.googleConfig);
+router.post('/google', authLimiter, asyncHandler(ctrl.googleSignIn));
+
 router.get('/profile', requireAuth, asyncHandler(ctrl.getProfile));
 
 router.put(

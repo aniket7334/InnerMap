@@ -492,3 +492,39 @@
     height: 48px;
   }
 }
+
+/* × inside the start / destination fields */
+.pf-input-wrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.pf-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.rp-field .pf-input-wrap input {
+  padding-right: 38px;
+}
+.pf-clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--muted, #64748b) 16%, transparent);
+  color: var(--text-2, #334155);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background 0.15s, color 0.15s;
+}
+.pf-clear:hover {
+  background: color-mix(in srgb, #dc2626 14%, transparent);
+  color: #dc2626;
+}

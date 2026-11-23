@@ -60,6 +60,7 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
   const [results, setResults] = useState({ q: '', items: [], loading: false, error: null });
   const [local, setLocal] = useState({ q: '', items: [] }); // matches in the downloaded maps (works offline)
   const ref = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(() => setText(value?.label || ''), [value]);
   useEffect(() => {
@@ -112,7 +113,9 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
       <span className={`rp-marker rp-marker-${marker}`} aria-hidden="true" />
       <label className="sr-only">{label}</label>
       <div className="place-field-row">
+        <span className="pf-input-wrap">
         <input
+          ref={inputRef}
           value={text}
           autoFocus={autoFocus}
           aria-label={label}
@@ -130,6 +133,26 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
             } else if (e.key === 'Escape') setOpen(false);
           }}
         />
+        {text && (
+          <button
+            type="button"
+            className="pf-clear"
+            onClick={() => {
+              // empty the field (and its chosen place) and start typing again
+              setText('');
+              setLocal({ q: '', items: [] });
+              setResults({ q: '', items: [], loading: false, error: null });
+              onChange(null);
+              setOpen(true);
+              inputRef.current?.focus();
+            }}
+            aria-label={`Clear ${label.toLowerCase()}`}
+            title="Clear"
+          >
+            <Icon name="close" size={14} />
+          </button>
+        )}
+        </span>
         {onPick && (
           <button
             type="button"

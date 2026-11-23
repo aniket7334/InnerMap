@@ -4,3 +4,4 @@ dist
 
 public/cesium
 dist-android
+dist-preview

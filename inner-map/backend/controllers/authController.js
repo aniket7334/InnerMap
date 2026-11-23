@@ -1,7 +1,9 @@
 const bcrypt = require('bcryptjs');
 const User = require('../models/userModel');
 const { signToken } = require('../services/tokenService');
+const crypto = require('crypto');
 const { HttpError } = require('../middleware/errorHandler');
+const google = require('../services/googleAuthService');
 
 const SALT_ROUNDS = 12;
 
@@ -25,6 +27,30 @@ async function login(req, res) {
 
   const user = await User.findById(row.id);
   res.json({ token: signToken(user), user });
+}
+
+/**
+ * "Continue with Google": signs in the account with the Google email, or creates it on first use.
+ * A new account gets a random password nobody knows (Google is how it signs in).
+ */
+async function googleSignIn(req, res) {
+  const g = await google.verifyIdToken(req.body?.credential);
+  let row = await User.findByEmail(g.email);
+  let created = false;
+  if (!row) {
+    const name = (g.name || g.email.split('@')[0]).trim().slice(0, 100) || 'Inner Map user';
+    const passwordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), SALT_ROUNDS);
+    await User.create({ name, email: g.email, passwordHash });
+    row = await User.findByEmail(g.email);
+    created = true;
+  }
+  const user = await User.findById(row.id);
+  res.status(created ? 201 : 200).json({ token: signToken(user), user, created });
+}
+
+/** Whether "Continue with Google" is available (the app shows the button only then). */
+function googleConfig(_req, res) {
+  res.json({ enabled: google.isConfigured() });
 }
 
 async function getProfile(req, res) {
@@ -60,4 +86,4 @@ async function updateProfile(req, res) {
   res.json({ user });
 }
 
-module.exports = { register, login, getProfile, updateProfile };
+module.exports = { register, login, googleSignIn, googleConfig, getProfile, updateProfile };

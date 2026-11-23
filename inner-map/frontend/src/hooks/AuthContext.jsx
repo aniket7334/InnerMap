@@ -22,6 +22,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (creds) => applySession(await authService.login(creds)), [applySession]);
   const register = useCallback(async (data) => applySession(await authService.register(data)), [applySession]);
+  const loginWithGoogle = useCallback(async (credential) => applySession(await authService.googleSignIn(credential)), [applySession]);
 
   const updateUser = useCallback((u) => {
     saveSession(null, u);
@@ -51,7 +52,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isAuthenticated: Boolean(user), login, register, logout, updateUser, refreshProfile }}
+      value={{ user, isAuthenticated: Boolean(user), login, register, loginWithGoogle, logout, updateUser, refreshProfile }}
     >
       {children}
     </AuthContext.Provider>

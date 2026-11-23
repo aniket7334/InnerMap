@@ -23,9 +23,37 @@ const DB_VERSION = 4;
 
 let dbPromise;
 
-export function getDB() {
+/** Still usable? A connection that is closed or closing throws on transaction(). */
+function isOpen(db) {
+  try {
+    const store = db.objectStoreNames[0];
+    if (store) db.transaction(store, 'readonly');
+    return true;
+  } catch (err) {
+    if (err?.name === 'InvalidStateError') return false;
+    throw err;
+  }
+}
+
+/**
+ * The database connection, opened once and reused. The browser can close it by itself (for
+ * example when the device runs out of storage, or the browser clears data); after that every
+ * use failed with "The database connection is closing" until a reload. Now a closed
+ * connection is noticed here and a new one is opened.
+ */
+export async function getDB() {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const p = openOnce();
+    const db = await p;
+    if (isOpen(db)) return db;
+    if (dbPromise === p) dbPromise = null; // closed: open a new connection (unless already done)
+  }
+  return openOnce();
+}
+
+function openOnce() {
   if (!dbPromise) {
-    dbPromise = openDB(DB_NAME, DB_VERSION, {
+    const opening = openDB(DB_NAME, DB_VERSION, {
       upgrade(db) {
         if (!db.objectStoreNames.contains('tiles')) {
           const tiles = db.createObjectStore('tiles', { keyPath: 'key' });
@@ -70,6 +98,16 @@ export function getDB() {
         dbPromise = null;
         if (typeof window !== 'undefined') window.location.reload(); // not in a Web Worker
       },
+      terminated() {
+        // the browser closed the connection (storage full, data cleared...): open a new one next time
+        console.warn('[db] The browser closed the local database connection - reopening it.');
+        if (dbPromise === opening) dbPromise = null;
+      },
+    });
+    dbPromise = opening;
+    // a failed open (e.g. no space) must not stick: try again on the next use
+    opening.catch(() => {
+      if (dbPromise === opening) dbPromise = null;
     });
   }
   return dbPromise;

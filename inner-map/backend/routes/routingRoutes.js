@@ -68,8 +68,11 @@ router.get(
     const compact = req.query.format === 'compact';
     const sub = await routing.graphSubsetGz({ south, west, north, east }, compact);
     if (compact) {
-      // the body is the gzip file itself (no Content-Encoding): the app keeps it compressed
+      // the body is the gzip file itself (no Content-Encoding): the app keeps it compressed.
+      // transport=gzip (phones that cannot gunzip themselves): sent as Content-Encoding gzip, so
+      // the phone's network layer unzips it and the app stores the plain compact bytes.
       res.set({
+        ...(req.query.transport === 'gzip' ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}),
         'Content-Type': 'application/octet-stream',
         'Cache-Control': 'private, max-age=3600',
         'X-Road-Segments': String(sub.edges),

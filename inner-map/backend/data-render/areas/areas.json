@@ -44,6 +44,21 @@
       "bytes": 8156702,
       "createdAt": "2026-11-21T04:38:25.476Z",
       "createdBy": 1
+    },
+    {
+      "id": "nagpur-8fa04d",
+      "name": "Nagpur",
+      "bounds": {
+        "west": 79.01608,
+        "south": 21.10916,
+        "east": 79.12868,
+        "north": 21.18017
+      },
+      "build": "20261123.pmtiles",
+      "tiles": 141,
+      "bytes": 2789714,
+      "createdAt": "2026-11-23T09:07:52.330Z",
+      "createdBy": 50
     }
   ]
 }

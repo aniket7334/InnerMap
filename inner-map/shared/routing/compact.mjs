@@ -259,6 +259,14 @@ export function decodeGraph(bytes) {
 
 const isGzip = (b) => b[0] === 0x1f && b[1] === 0x8b;
 
+/** Can this browser gzip / gunzip by itself? (Older Android WebViews cannot.) */
+export const canGzip = () => typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+
+/** Bytes to store: gzip-compressed where the browser can, otherwise as they are (still compact). */
+export async function packBytes(raw) {
+  return canGzip() ? gzipBytes(raw) : raw;
+}
+
 /** Gzip in the browser or Node (CompressionStream). */
 export async function gzipBytes(bytes) {
   const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
@@ -269,6 +277,7 @@ export async function gzipBytes(bytes) {
 export async function unpackGraph(data) {
   let bytes = data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new Uint8Array(data);
   if (isGzip(bytes)) {
+    if (!canGzip()) throw new Error('This device cannot unpack the road data - update Android System WebView (Play Store) and download the road data again.');
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     bytes = new Uint8Array(await new Response(stream).arrayBuffer());
   }

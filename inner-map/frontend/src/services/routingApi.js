@@ -1,6 +1,6 @@
 // Calls to the backend's /api/routing endpoints.
 import api from './api';
-import { encodeGraph, decodeGraph, gzipBytes, unpackGraph } from '../../../shared/routing/compact.mjs';
+import { encodeGraph, decodeGraph, packBytes, unpackGraph, canGzip } from '../../../shared/routing/compact.mjs';
 
 export async function fetchRoutingInfo() {
   const { data } = await api.get('/routing/info');
@@ -25,7 +25,8 @@ export async function fetchRoadGraph(bounds, signal) {
   let data;
   try {
     ({ data } = await api.get('/routing/graph', {
-      params: { ...bounds, format: 'compact' },
+      // a phone that cannot gunzip by itself gets it unzipped by the network layer instead
+      params: { ...bounds, format: 'compact', ...(canGzip() ? {} : { transport: 'gzip' }) },
       timeout: 120000,
       signal,
       responseType: 'arraybuffer',
@@ -51,7 +52,7 @@ export async function fetchRoadGraph(bounds, signal) {
     const json = JSON.parse(new TextDecoder().decode(bytes));
     const raw = encodeGraph(json);
     graph = decodeGraph(raw);
-    bytes = await gzipBytes(raw);
+    bytes = await packBytes(raw);
   } else {
     graph = await unpackGraph(bytes);
   }

@@ -1,7 +1,7 @@
 // Road graphs for offline directions, one per downloaded area, in IndexedDB.
 // (Graphs can be a few MB; they never go to MySQL.)
 import { getDB } from './db';
-import { encodeGraph, gzipBytes } from '../../../shared/routing/compact.mjs';
+import { encodeGraph, packBytes } from '../../../shared/routing/compact.mjs';
 
 /** Metadata only (no graph), for lists and coverage checks. */
 export async function listRoutingData(userId) {
@@ -33,7 +33,7 @@ export async function compactStoredRoutingData() {
     const rec = await db.get('routing', key);
     if (!rec?.graph || rec.packed) continue;
     const raw = encodeGraph(rec.graph);
-    const packed = new Blob([await gzipBytes(raw)], { type: 'application/octet-stream' });
+    const packed = new Blob([await packBytes(raw)], { type: 'application/octet-stream' });
     const { graph, ...meta } = rec;
     await db.put('routing', { ...meta, format: 'innermap-routing-2', packed, profiles: graph.profiles, bytes: packed.size, compactedAt: Date.now() });
     // keep the area's own record in step (the size shown in Offline maps)

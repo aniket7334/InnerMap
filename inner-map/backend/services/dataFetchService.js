@@ -4,9 +4,10 @@
 //   1. backend/data-render/ - a copy of the hosted maps that IS in the repo (deployed with the code), or
 //   2. DATA_BASE_URL - a download link, e.g. the assets of a GitHub Release
 //      (a file "areas/x.pmtiles" is fetched as "<DATA_BASE_URL>/areas__x.pmtiles").
-// DATA_FILES lists the files (e.g. mumbai.pmtiles,areas/areas.json,areas/pune-56f717.pmtiles);
-// without it, every file in data-render/ is used. Files already in data/ are never replaced, so
-// nothing changes on a computer that has its own data/.
+// Every file in data-render/ is used, plus any extra files listed in DATA_FILES (e.g.
+// mumbai.pmtiles,areas/x.pmtiles - fetched from DATA_BASE_URL). Files already in data/ are never
+// replaced, so nothing changes on a computer that has its own data/ - except that map areas
+// bundled in data-render/areas/areas.json are added to an existing areas.json.
 const fs = require('fs');
 const path = require('path');
 const { Readable } = require('stream');
@@ -33,8 +34,28 @@ function bundledFiles(dir = bundledDir, prefix = '') {
   );
 }
 
+/** Add bundled map areas missing from data/areas/areas.json (their files are copied anyway). */
+function mergeAreaRegistry() {
+  const rel = path.join('areas', 'areas.json');
+  const dest = path.join(dataDir, rel);
+  const bundled = path.join(bundledDir, rel);
+  if (!fs.existsSync(dest) || !fs.existsSync(bundled)) return;
+  try {
+    const have = JSON.parse(fs.readFileSync(dest, 'utf8'));
+    const extra = (JSON.parse(fs.readFileSync(bundled, 'utf8')).areas || []).filter((a) => !(have.areas || []).some((h) => h.id === a.id));
+    if (!extra.length) return;
+    have.areas = [...(have.areas || []), ...extra];
+    fs.writeFileSync(dest, JSON.stringify(have, null, 2));
+    console.log(`[data] areas.json: added ${extra.map((a) => a.name).join(', ')} (from data-render)`);
+  } catch (err) {
+    console.warn('[data] areas.json merge:', err.message);
+  }
+}
+
 async function ensureDataFiles() {
-  const files = config.dataFiles.length ? config.dataFiles : bundledFiles();
+  // everything bundled with the code, and whatever else DATA_FILES names (no duplicates)
+  const files = [...new Set([...bundledFiles(), ...config.dataFiles])];
+  mergeAreaRegistry();
   for (const rel of files) {
     const dest = path.join(dataDir, rel);
     if (fs.existsSync(dest)) continue;

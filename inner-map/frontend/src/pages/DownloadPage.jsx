@@ -9,7 +9,7 @@ import MapView from '../maps/MapView';
 import Alert from '../components/Alert';
 import ProgressBar from '../components/ProgressBar';
 import Icon from '../components/Icon';
-import { DOWNLOAD_LIMITS, attributionText } from '../maps/providers';
+import { DOWNLOAD_LIMITS } from '../maps/providers';
 import { boundsAround, boundsAreaKm2, boundsIntersection, toBoundsObject } from '../maps/tileMath';
 import { estimateDownload, startDownload, cancelDownload, pauseDownload, estimatePack, PACKS } from '../offline/downloadManager';
 import { formatBytes, getStorageEstimate } from '../offline/storage';
@@ -493,11 +493,7 @@ export default function DownloadPage() {
               </select>
             </label>
           </div>
-          <p className="muted tiny">
-            {isVector
-              ? 'Vector maps always include full street detail, so you can zoom all the way in offline. A lower minimum zoom adds overview levels.'
-              : 'Zoom 10 ≈ region, 13 ≈ town, 16 ≈ streets, 18 ≈ buildings. Each extra level ≈ 4× more tiles.'}
-          </p>
+          {!isVector && <p className="muted tiny">Zoom 10 ≈ region, 13 ≈ town, 16 ≈ streets, 18 ≈ buildings. Each extra level ≈ 4× more tiles.</p>}
           {routingAvailable ? (
             <label className="check">
               <input type="checkbox" checked={withRouting} onChange={(e) => setWithRouting(e.target.checked)} />
@@ -693,10 +689,6 @@ export default function DownloadPage() {
             </Alert>
           )}
         </section>
-        <p className="panel-foot">
-          Source: {provider.label}. Map data {attributionText(provider)}. Only the areas you download are available
-          offline. The preview shows the live source; what is stored is the data listed above, not a picture.
-        </p>
       </aside>
     </div>
   );

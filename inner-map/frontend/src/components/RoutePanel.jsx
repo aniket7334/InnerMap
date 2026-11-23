@@ -54,7 +54,7 @@ export function formatDuration(s) {
 }
 
 /** One location field: free text with a suggestion list (also used by the Earth page). */
-export function PlaceField({ label, value, onChange, onPick, picking, places, position, online, autoFocus, marker, offlineRegionIds = [] }) {
+export function PlaceField({ label, value, onChange, onPick, picking, places, position, online, autoFocus, marker, offlineRegionIds = [], onFocusChange }) {
   const [text, setText] = useState(value?.label || '');
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState({ q: '', items: [], loading: false, error: null });
@@ -63,6 +63,28 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
   const inputRef = useRef(null);
 
   useEffect(() => setText(value?.label || ''), [value]);
+
+  // Phones: the on-screen keyboard takes the bottom half of the screen. Bring the field (and its
+  // suggestions below it) to the top of the visible area once the keyboard is up, and again
+  // whenever the visible area changes size while typing.
+  // Only the panel's own scroll area moves (scrollIntoView would also shift the page behind it).
+  const reveal = () => {
+    const el = ref.current;
+    if (!el) return;
+    let box = el.parentElement;
+    while (box && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+    if (!box) return;
+    const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    box.scrollTo({ top: box.scrollTop + top - 10, behavior: 'smooth' });
+  };
+  const focused = useRef(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const onResize = () => focused.current && reveal();
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
+  }, []);
   useEffect(() => {
     const close = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false);
     document.addEventListener('mousedown', close);
@@ -124,7 +146,17 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
             setText(e.target.value);
             setOpen(true);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setOpen(true);
+            focused.current = true;
+            onFocusChange?.(marker, true);
+            if (window.matchMedia?.('(max-width: 820px)').matches) setTimeout(reveal, 320);
+          }}
+          onBlur={() => {
+            focused.current = false;
+            // a little later, so a tap on a suggestion still lands before the list changes
+            setTimeout(() => !focused.current && onFocusChange?.(marker, false), 200);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -217,7 +249,15 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
           {q && !coordOk && (
             <button type="button" className="suggest-search" onClick={search} disabled={!online || results.loading}>
               {!online
-                ? (local.q === text && (local.items || []).length ? 'Other addresses need internet' : 'Address search needs internet - use a saved place, the map or coordinates')
+                ? regionKey
+                  ? text.trim() === value?.label
+                    ? 'Type a place name to search your downloaded maps'
+                    : local.q !== text
+                      ? 'Searching your downloaded maps…'
+                      : (local.items || []).length
+                        ? 'Other addresses need internet'
+                        : `No “${text.trim()}” in your downloaded maps - try another name, the map or coordinates`
+                  : 'Address search needs internet - use a saved place, the map or coordinates'
                 : results.loading
                   ? 'Searching...'
                   : results.error && results.q === text
@@ -247,6 +287,11 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
   const [collapsed, setCollapsed] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
   const [recent, setRecent] = useState(() => readRecent(userId));
+  // the place field being typed in (keyboard up on phones): 'start' | 'end' | null. Moving from one
+  // field to the other must not end "typing" (the first field's blur arrives after the focus).
+  const [typingIn, setTypingIn] = useState(null);
+  const typing = typingIn !== null;
+  const setTyping = (which, on) => setTypingIn((cur) => (on ? which : cur === which ? null : cur));
   const [nearby, setNearby] = useState(null); // { cat, loading, items, error }
 
   const online = status !== 'offline';
@@ -432,6 +477,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
                 position={position}
                 online={online}
                 offlineRegionIds={indexedIds}
+                onFocusChange={setTyping}
               />
               <PlaceField
                 label="Destination"
@@ -447,6 +493,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
                 position={position}
                 online={online}
                 offlineRegionIds={indexedIds}
+                onFocusChange={setTyping}
                 autoFocus
               />
               <button type="button" className="rp-swap" onClick={swap} title="Swap start and destination" aria-label="Swap start and destination">
@@ -585,6 +632,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
                   </ul>
                 </>
               )}
+              {!typing && (<>
               <div className="rp-section-head rp-nearby-head">
                 <h3>Find nearby</h3>
                 <small>{start?.kind === 'gps' ? 'near your location' : 'near the start'}</small>
@@ -599,6 +647,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
                   </button>
                 ))}
               </div>
+              </>)}
             </>
           )}
         </section>

@@ -4256,7 +4256,8 @@ html.no-scroll body {
     z-index: 1001; /* above the map's scale and attribution */
   }
   .omx .route-panel.rp {
-    max-height: 100%;
+    /* between the app's top bar and the bottom bar - also when the keyboard makes the screen short */
+    max-height: calc(100% - var(--bottom-nav-h, 0px) - 60px - env(safe-area-inset-top));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -5311,4 +5312,9 @@ html.no-scroll body {
   .nv-say {
     animation: none;
   }
+}
+
+/* a place field brought into view above the phone keyboard keeps a little space above it */
+.place-field {
+  scroll-margin-top: 10px;
 }

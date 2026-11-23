@@ -136,11 +136,45 @@ export function prepare(g, profile) {
     }
   }
   const maxSpeed = profile === 'foot' ? FOOT_SPEED : profile === 'bike' ? BIKE_SPEED : profile === 'motorcycle' ? MOTO_MAX_SPEED : MAX_CAR_SPEED;
-  return { g, profile, off, to, via, dir, cost, allowed, grid, maxSpeed };
+
+  // Connected road networks (ignoring direction): the city's main network and small separate
+  // pieces (paths inside a campus or park, private roads, roads cut off at the area's edge).
+  // A place next to such a piece must still be reachable: see route().
+  const parent = new Int32Array(n);
+  for (let i = 0; i < n; i += 1) parent[i] = i;
+  const find = (i) => {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  };
+  for (let e = 0; e < m; e += 1) {
+    if (!allowed[e]) continue;
+    const a = find(g.edgeA[e]);
+    const b = find(g.edgeB[e]);
+    if (a !== b) parent[a] = b;
+  }
+  const comp = new Int32Array(n);
+  const size = new Map();
+  for (let i = 0; i < n; i += 1) {
+    comp[i] = find(i);
+    size.set(comp[i], (size.get(comp[i]) || 0) + 1);
+  }
+  let mainComp = -1;
+  let mainSize = 0;
+  for (const [c, k] of size) {
+    if (k > mainSize) {
+      mainSize = k;
+      mainComp = c;
+    }
+  }
+  return { g, profile, off, to, via, dir, cost, allowed, grid, maxSpeed, comp, mainComp };
 }
 
 /** Nearest usable road point to (lat, lon): { edge, k, lat, lon, dist } or null. */
-export function snap(r, lat, lon, maxMeters = MAX_SNAP_METERS) {
+/** Nearest road point; `accept(edge)` limits the roads considered (e.g. the main network only). */
+export function snap(r, lat, lon, maxMeters = MAX_SNAP_METERS, accept = null) {
   const ci = Math.floor(lat / CELL);
   const cj = Math.floor(lon / CELL);
   let best = null;
@@ -154,6 +188,7 @@ export function snap(r, lat, lon, maxMeters = MAX_SNAP_METERS) {
         for (let x = 0; x < list.length; x += 2) {
           const e = list[x];
           const k = list[x + 1];
+          if (accept && !accept(e)) continue;
           const pts = edgePoints(r.g, e);
           const d = haversine(lat, lon, pts[k][0], pts[k][1]);
           if (!best || d < best.dist) best = { edge: e, k, lat: pts[k][0], lon: pts[k][1], dist: d, pts };
@@ -246,10 +281,19 @@ function instructions(g, legs, startPt, endPt) {
  * { ok: false, reason, message }.
  */
 export function route(r, from, to) {
-  const s = snap(r, from.lat, from.lng);
+  let s = snap(r, from.lat, from.lng);
   if (!s) return { ok: false, reason: 'start-off-road', message: `The starting point is more than ${MAX_SNAP_METERS} m from any road in the downloaded data.` };
-  const t = snap(r, to.lat, to.lng);
+  let t = snap(r, to.lat, to.lng);
   if (!t) return { ok: false, reason: 'end-off-road', message: `The destination is more than ${MAX_SNAP_METERS} m from any road in the downloaded data.` };
+
+  // The nearest road may be a separate small piece (a path inside a campus, a private road) that
+  // does not connect to the other point's road: then join the main road network instead, at
+  // its nearest point (as long as that is within reach).
+  if (r.comp && r.comp[r.g.edgeA[s.edge]] !== r.comp[r.g.edgeA[t.edge]]) {
+    const main = (e) => r.comp[r.g.edgeA[e]] === r.mainComp;
+    if (!main(s.edge)) s = snap(r, from.lat, from.lng, MAX_SNAP_METERS, main) || s;
+    if (!main(t.edge)) t = snap(r, to.lat, to.lng, MAX_SNAP_METERS, main) || t;
+  }
 
   const { g, off, to: adjTo, via, dir, cost, allowed, maxSpeed } = r;
   const n = g.nodeLat.length;

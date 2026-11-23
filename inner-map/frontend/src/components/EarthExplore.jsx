@@ -129,7 +129,7 @@ function CatIcon({ item, size }) {
   return <Icon name={item.icon} size={size} />;
 }
 
-export default function EarthExplore({ uid, online, worldNames, center, getViewBox, onFly, results, onResults, selected, onSelect, onRoute, onNeedAccount, onOpenMap, onOpenPhoto }) {
+export default function EarthExplore({ uid, online, worldNames, center, getViewBox, onFly, results, onResults, selected, onSelect, onRoute, onNeedAccount, onOpenMap, onStartNavigation, onOpenPhoto }) {
   const { position, locateOnce } = useLocation();
   const { locations, add: addSaved } = useSavedLocations(uid);
   const [place, setPlace] = useState(null); // searched place shown as a card
@@ -716,8 +716,13 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                   )}
                 </div>
               )}
+              {onStartNavigation && route.geometry?.length > 1 && (
+                <button type="button" className="ex-start-nav" onClick={() => onStartNavigation(route, end)}>
+                  <Icon name="navigation" size={18} /> Start navigation
+                </button>
+              )}
               <div className="ex-place-actions">
-                <button type="button" className="ex-pill primary" onClick={() => onOpenMap(route, end)}>
+                <button type="button" className="ex-pill" onClick={() => onOpenMap(route, end)}>
                   <Icon name="map" size={16} /> Navigate in 2D map
                 </button>
                 <button type="button" className="ex-pill" onClick={() => onRoute(route, true, alts.filter((_, j) => j !== altIndex))}>

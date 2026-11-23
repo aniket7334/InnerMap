@@ -1927,3 +1927,23 @@
     bottom: 96px;
   }
 }
+
+/* turn-by-turn navigation over the globe: only the map, the directions and the zoom buttons */
+.earth.is-navigating .earth-header,
+.earth.is-navigating .earth-explore-wrap,
+.earth.is-navigating .earth-explore-fab,
+.earth.is-navigating .earth-download,
+.earth.is-navigating .earth-trackbar,
+.earth.is-navigating .earth-route-bar,
+.earth.is-navigating .earth-status,
+.earth.is-navigating .earth-keys {
+  display: none !important;
+}
+.earth.is-navigating {
+  grid-template-rows: minmax(0, 1fr);
+}
+@media (max-width: 820px), (max-height: 500px) {
+  .earth.is-navigating .earth-controls {
+    display: none !important;
+  }
+}

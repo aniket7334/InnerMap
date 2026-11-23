@@ -71,6 +71,7 @@ import { fillFeatures, fillPlaces, fillRegions, createUserEntities, updateUserEn
 import { getGlobeOfflineStatus, makeGlobeAvailableOffline, removeGlobeOffline } from '../globe/globeOffline';
 import SearchBox from '../components/SearchBox';
 import EarthExplore from '../components/EarthExplore';
+import NavigationView from '../components/NavigationView';
 import { OfflineModeToggle } from '../components/ConnectionNotice';
 import { splashState, MIN_SHOW_MS } from '../components/splashState';
 import Icon from '../components/Icon';
@@ -1216,6 +1217,8 @@ export default function GlobePage() {
   const [exploreResults, setExploreResults] = useState([]);
   const [exploreSelected, setExploreSelected] = useState(null);
   const [exploreRoute, setExploreRoute] = useState(null);
+  // turn-by-turn navigation on the Earth: { route, profile, to, toLabel }
+  const [nav, setNav] = useState(null);
   const [exploreOpen, setExploreOpen] = useState(false); // phones: the panel is a sheet opened on demand
   /** The area in view (for "Search this area"), or null when too far out to mean a place. */
   const getViewBox = () => {
@@ -1346,6 +1349,34 @@ export default function GlobePage() {
     // the ground-hugging line is built in the background: redraw a few times until it shows
     // (the globe only redraws when something changes)
     for (const ms of [150, 400, 900, 1800, 3000]) setTimeout(() => !viewer.isDestroyed() && viewer.scene.requestRender(), ms);
+  };
+  /** Start navigation: follow your GPS position along the route, with spoken directions. */
+  const startNavigation = (route, end) => {
+    const to = route.to || (end?.lat != null ? { lat: end.lat, lng: end.lng } : null);
+    if (!to) return;
+    showRoute(route, false);
+    setExploreOpen(false);
+    setStyleOpen(false);
+    setMenu(null);
+    if (!tracking) {
+      setTrip({ points: [], km: 0 });
+      startTracking();
+    }
+    setFollow(true);
+    // down to the street, tilted, so the road ahead is in view
+    const start = positionRef.current && fixStatusRef.current === 'live' ? positionRef.current : route.from;
+    const viewer = viewerRef.current;
+    if (viewer && start?.lat != null) {
+      viewer.camera.flyToBoundingSphere(new BoundingSphere(Cartesian3.fromDegrees(start.lng, start.lat), 0), {
+        offset: new HeadingPitchRange(viewer.camera.heading, -Math.PI / 4, 700),
+        duration: 1.6,
+      });
+    }
+    setNav({ route, profile: route.profile || 'car', to: { lat: to.lat, lng: to.lng }, toLabel: end?.label || to.label || 'Destination' });
+  };
+  const stopNavigation = () => {
+    setNav(null);
+    setExploreOpen(true);
   };
   const openRouteInMap = (route, end) =>
     openMap({
@@ -1519,7 +1550,7 @@ export default function GlobePage() {
   const cachingPct = caching?.total ? Math.round((caching.done / caching.total) * 100) : null;
 
   return (
-    <div className="earth" ref={pageRef}>
+    <div className={`earth ${nav ? 'is-navigating' : ''}`} ref={pageRef}>
       <header className="earth-header">
         <div className="earth-menubar">
           <Link to="/" className="earth-logo" aria-label="InnerMap Earth">
@@ -1684,10 +1715,24 @@ export default function GlobePage() {
           onRoute={showRoute}
           onNeedAccount={() => navigate('/login', { state: { from: '/' } })}
           onOpenMap={openRouteInMap}
+          onStartNavigation={startNavigation}
           onOpenPhoto={(p) => setViewing(p)}
         />
       </div>
-      {exploreRoute && !exploreOpen && (
+      {nav && (
+        <NavigationView
+          userId={uid}
+          nav={nav}
+          onRoute={(r) => {
+            showRoute(r, false);
+            setNav((n) => (n ? { ...n, route: r } : n));
+          }}
+          onStop={stopNavigation}
+          following={follow}
+          onRecenter={() => setFollow(true)}
+        />
+      )}
+      {exploreRoute && !exploreOpen && !nav && (
         <div className="earth-route-bar" role="status">
           <span className="earth-route-bar-icon">
             <Icon name="navigation" size={18} />

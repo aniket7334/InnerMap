@@ -1463,3 +1463,30 @@
   font-weight: 700;
   font-family: "Nirmala UI", "Noto Sans Devanagari", "Segoe UI Symbol", "Noto Sans Symbols", sans-serif;
 }
+
+/* Start navigation (Earth directions, online) - same as the offline maps' button */
+.ex-start-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  margin: 4px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #1a73e8;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(26, 115, 232, 0.35);
+}
+.ex-start-nav:hover {
+  background: #1765cc;
+}
+.ex-start-nav:focus-visible {
+  outline: 3px solid rgba(26, 115, 232, 0.4);
+  outline-offset: 2px;
+}

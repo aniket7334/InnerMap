@@ -335,9 +335,12 @@ export default function MapView({
     };
 
     let raf = 0;
+    let removed = false; // after map.remove() a queued update must not touch the map
     const updateView = () => {
       cancelAnimationFrame(raf);
+      if (removed) return;
       raf = requestAnimationFrame(() => {
+        if (removed) return;
         const c = map.getCenter();
         setCenter({ lat: c.lat, lng: c.lng });
         setZoom(map.getZoom());
@@ -377,13 +380,15 @@ export default function MapView({
     onReady?.(map);
 
     // Leaflet must re-measure when its container changes size (sidebar toggle, rotation).
-    const ro = new ResizeObserver(() => map.invalidateSize());
+    const ro = new ResizeObserver(() => !removed && map.invalidateSize());
     ro.observe(containerRef.current);
 
     return () => {
+      removed = true;
       ro.disconnect();
       cancelAnimationFrame(raf);
       map.remove();
+      cancelAnimationFrame(raf);
       mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

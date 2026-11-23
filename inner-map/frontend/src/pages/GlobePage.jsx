@@ -1348,7 +1348,8 @@ export default function GlobePage() {
     if (!ready || !viewer) return undefined;
     const onMoved = () => drawWalkDotsRef.current();
     viewer.camera.moveEnd.addEventListener(onMoved);
-    return () => viewer.camera.moveEnd.removeEventListener(onMoved);
+    // the viewer is destroyed first when leaving the page: it no longer has a camera then
+    return () => !viewer.isDestroyed() && viewer.camera.moveEnd.removeEventListener(onMoved);
   }, [ready]);
   const showRoute = (route, fly, alternatives = []) => {
     const ds = sourcesRef.current.exploreRoute;

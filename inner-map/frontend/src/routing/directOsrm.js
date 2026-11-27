@@ -71,7 +71,9 @@ export async function directRoute(profile, from, to) {
     throw new Error('The online routing service could not be reached. Check the internet connection.');
   }
   const data = await res.json().catch(() => ({}));
-  if (data.code === 'NoRoute' || data.code === 'NoSegment') throw new Error('The online routing service found no route between these points.');
+  // a real answer from the routing service (not a connection problem) - see routingManager
+  const answer = (message) => Object.assign(new Error(message), { answer: true });
+  if (data.code === 'NoRoute' || data.code === 'NoSegment') throw answer('The online routing service found no route between these points.');
   if (res.status === 429) throw new Error('The online routing service is busy. Try again in a minute.');
   if (!res.ok || data.code !== 'Ok' || !data.routes?.length) throw new Error(`The online routing service failed (${data.code || `HTTP ${res.status}`}).`);
   // OSRM moves each point to the nearest road however far away: refuse far-off points instead
@@ -81,7 +83,7 @@ export async function directRoute(profile, from, to) {
     [wEnd, 'destination'],
   ]) {
     if (w && w.distance > MAX_SNAP_METERS) {
-      throw new Error(
+      throw answer(
         `The ${label} is ${w.distance >= 1000 ? `${(w.distance / 1000).toFixed(1)} km` : `${Math.round(w.distance)} m`} from the nearest road usable for this travel mode. Choose a point on or near a road.`
       );
     }

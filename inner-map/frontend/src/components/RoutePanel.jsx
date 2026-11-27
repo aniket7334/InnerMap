@@ -545,7 +545,9 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
             </div>
 
             <p className="rp-note">
-              {plannedMode === 'online'
+              {route?.fellBack
+                ? 'The internet is not working, so this route was calculated on this device from downloaded road data.'
+                : (route ? route.mode : plannedMode) === 'online'
                 ? 'Calculated online from OpenStreetMap road data by the routing service.'
                 : coverage.length
                   ? `Calculated on this device from downloaded road data: ${coverage.map((c) => c.name).join(', ')}.`

@@ -1,13 +1,14 @@
 // Explore panel of the Earth page: search card (place search, directions button, recent places),
 // live weather for the city in view, "Search this area" by category (results pinned on the globe),
-// and online directions drawn on the globe. All data is real: OpenStreetMap search, Open-Meteo
-// weather, and the app's own online routing (signed-in users).
+// and directions drawn on the globe - online, or offline from the road data of downloaded maps.
+// All data is real: OpenStreetMap search, Open-Meteo weather, and the app's own routing.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 import SearchBox from './SearchBox';
 import { PlaceField, formatDuration } from './RoutePanel';
 import { useLocation } from '../hooks/LocationContext';
 import { useSavedLocations } from '../hooks/useSavedLocations';
+import { useRegions } from '../hooks/useRegions';
 import { calculateRoute, RouteError } from '../routing/routingManager';
 import { directAlternatives, straightKm } from '../routing/directOsrm';
 import EarthPlaceCard from './EarthPlaceCard';
@@ -132,6 +133,9 @@ function CatIcon({ item, size }) {
 export default function EarthExplore({ uid, online, worldNames, center, getViewBox, onFly, results, onResults, selected, onSelect, onRoute, onNeedAccount, onOpenMap, onStartNavigation, onOpenPhoto }) {
   const { position, locateOnce } = useLocation();
   const { locations, add: addSaved } = useSavedLocations(uid);
+  // downloaded maps with a search index: place names for the route fields without internet
+  const { regions } = useRegions(uid);
+  const indexedIds = useMemo(() => regions.filter((r) => r.search?.status === 'completed').map((r) => r.id), [regions]);
   const [place, setPlace] = useState(null); // searched place shown as a card
   const [alts, setAlts] = useState([]); // alternative routes (fastest first)
   const [altIndex, setAltIndex] = useState(0);
@@ -226,7 +230,9 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
       const to = await resolve(dest);
       if (!from) throw new RouteError('Choose a starting point.');
       if (!to) throw new RouteError('Choose a destination.');
-      const r = await calculateRoute({ userId: uid, profile: prof, from, to, preference: 'online' });
+      // online when there is internet, otherwise (or when it does not work) the road data of the
+      // downloaded maps - the result says which one it is
+      const r = await calculateRoute({ userId: uid, profile: prof, from, to, preference: 'auto' });
       const full = { ...r, profile: prof, calculatedAt: Date.now(), from, to };
       setRoute(full);
       setStepsOpen(false);
@@ -497,8 +503,8 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
               <div className="ex-dir-body">
                 <div className="rp-fields">
                   <div className="rp-line" aria-hidden="true" />
-                  <PlaceField label="Start" marker="start" value={start} onChange={(v) => (setStart(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} />
-                  <PlaceField label="Destination" marker="end" value={end} onChange={(v) => (setEnd(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} autoFocus={!end} />
+                  <PlaceField label="Start" marker="start" value={start} onChange={(v) => (setStart(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} offlineRegionIds={indexedIds} />
+                  <PlaceField label="Destination" marker="end" value={end} onChange={(v) => (setEnd(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} autoFocus={!end} offlineRegionIds={indexedIds} />
                   <button
                     type="button"
                     className="rp-swap"
@@ -531,10 +537,10 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                     </button>
                   ))}
                 </div>
-                <button type="button" className="rp-find" onClick={() => findRoute()} disabled={busy || !end || !online}>
+                <button type="button" className="rp-find" onClick={() => findRoute()} disabled={busy || !end}>
                   <Icon name="navigation" size={16} /> {busy ? 'Finding route…' : 'Find route'}
                 </button>
-                {!online && <p className="ex-note">Online directions need an internet connection. Offline routes are in the 2D map.</p>}
+                {!online && <p className="ex-note">Offline: routes come from the road data of your downloaded maps.</p>}
                 {routeErr && (
                   <p className="ex-error" role="alert">
                     {routeErr}
@@ -650,6 +656,7 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
               </div>
               <p className="ex-note">
                 {route.mode === 'online' ? 'Online' : 'Offline'} · {route.providerLabel}
+                {route.fellBack && ' (the internet is not working)'}
               </p>
               {route.profileNote && <p className="ex-note ex-warn">{route.profileNote}</p>}
 

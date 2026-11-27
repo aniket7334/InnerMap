@@ -1,8 +1,9 @@
 // Chooses between online and offline routing and always says which one it used.
 //
-//   auto    - online provider when the Inner Map server is reachable, otherwise the road data
-//             stored on this device. If the online provider fails, the error says so and offers
-//             offline routing (it never switches silently).
+//   auto    - online provider when the device has a connection, otherwise the road data stored
+//             on this device. If the online service cannot be reached (connected but no internet),
+//             the downloaded road data is used when it covers the trip, and the route is marked
+//             "Offline route"; otherwise the error says so and offers offline routing.
 //   online  - only the online provider.
 //   offline - only the downloaded road data.
 //
@@ -72,6 +73,7 @@ export async function offlineCoverage(userId) {
 }
 
 async function offlineRoute(userId, profile, from, to) {
+  if (!userId) throw new RouteError('Sign in to use the road data downloaded on this device for offline directions.', { code: 'no-offline-data' });
   const data = await listRoutingData(userId);
   if (!data.length) {
     throw new RouteError(
@@ -121,36 +123,59 @@ export async function calculateRoute({ userId, profile, from, to, preference = '
   const serverUp = isApiReachable();
   const internet = isOnline(); // false in offline mode too
   const useOnline = preference === 'online' || (preference === 'auto' && (serverUp || internet));
-  if (useOnline) {
-    const hasOffline = async () => (userId ? (await listRoutingData(userId)).length > 0 : false);
-    if (serverUp) {
-      try {
-        const r = await fetchOnlineRoute(profile, from, to);
-        return { ...r, mode: 'online' };
-      } catch (err) {
-        const status = err.response?.status;
-        // the server went away, or this visitor is not signed in: ask the routing service directly
-        if (internet && (!status || status === 401 || status === 403 || status >= 502)) {
-          try {
-            return { ...(await directRoute(profile, from, to)), mode: 'online' };
-          } catch {
-            /* report the server's error below */
-          }
-        }
-        const message = err.response?.data?.message || err.message || 'Online routing failed.';
-        throw new RouteError(message, { code: 'online-failed', canTryOffline: await hasOffline() });
-      }
+  if (!useOnline) return offlineRoute(userId, profile, from, to);
+  try {
+    return await onlineRoute({ userId, profile, from, to, serverUp, internet });
+  } catch (err) {
+    // Auto: the phone reports a connection, but the internet does not work (Wi-Fi without
+    // internet, no mobile signal, server asleep...). Use the downloaded road data when it covers
+    // the trip - the route is then marked "Offline route". A real answer from the routing
+    // service (e.g. "no road near the destination") is not overruled.
+    if (preference !== 'auto' || !err.unreachable || !userId) throw err;
+    try {
+      return { ...(await offlineRoute(userId, profile, from, to)), fellBack: true };
+    } catch {
+      throw err;
     }
-    // The Inner Map server is not reachable (not running, or the app is hosted without it):
-    // the public OpenStreetMap routing service directly from the browser.
-    if (internet) {
-      try {
-        return { ...(await directRoute(profile, from, to)), mode: 'online' };
-      } catch (err) {
-        throw new RouteError(err.message || 'Online routing failed.', { code: 'online-failed', canTryOffline: await hasOffline() });
-      }
-    }
-    throw new RouteError('Online routing needs an internet connection (offline mode may be on). Downloaded road data can be used instead.', { code: 'offline', canTryOffline: true });
   }
-  return offlineRoute(userId, profile, from, to);
+}
+
+/** Online route: the Inner Map server, else the public routing service straight from the device. */
+async function onlineRoute({ userId, profile, from, to, serverUp, internet }) {
+  const hasOffline = async () => (userId ? (await listRoutingData(userId)).length > 0 : false);
+  const fail = async (message, unreachable) => {
+    const e = new RouteError(message, { code: 'online-failed', canTryOffline: await hasOffline() });
+    e.unreachable = unreachable;
+    return e;
+  };
+  if (serverUp) {
+    try {
+      const r = await fetchOnlineRoute(profile, from, to);
+      return { ...r, mode: 'online' };
+    } catch (err) {
+      const status = err.response?.status;
+      // the server went away, or this visitor is not signed in: ask the routing service directly
+      let unreachable = !status || status >= 500;
+      if (internet && (!status || status === 401 || status === 403 || status >= 502)) {
+        try {
+          return { ...(await directRoute(profile, from, to)), mode: 'online' };
+        } catch (e2) {
+          unreachable = unreachable || !e2.answer; // the routing service could not be reached either
+        }
+      }
+      throw await fail(err.response?.data?.message || err.message || 'Online routing failed.', unreachable);
+    }
+  }
+  // The Inner Map server is not reachable (not running, or the app is hosted without it):
+  // the public OpenStreetMap routing service directly from the browser.
+  if (internet) {
+    try {
+      return { ...(await directRoute(profile, from, to)), mode: 'online' };
+    } catch (err) {
+      throw await fail(err.message || 'Online routing failed.', !err.answer);
+    }
+  }
+  const e = new RouteError('Online routing needs an internet connection (offline mode may be on). Downloaded road data can be used instead.', { code: 'offline', canTryOffline: true });
+  e.unreachable = true;
+  throw e;
 }

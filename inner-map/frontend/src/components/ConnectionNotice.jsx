@@ -16,6 +16,8 @@ export function OfflineModeToggle({ className = '' }) {
   const { status, offlineMode, setOfflineMode } = useConnectivity();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { regions } = useRegions(user?.id);
+  const hasMaps = usableMaps(regions).length > 0;
   const label = offlineMode ? 'Offline mode' : status === 'offline' ? 'Offline' : status === 'limited' ? 'Server unreachable' : 'Online';
   const title = offlineMode
     ? 'Offline mode is on: InnerMap uses only maps and places stored on this device. Click to see what works offline, or to go online.'
@@ -25,12 +27,13 @@ export function OfflineModeToggle({ className = '' }) {
   // online: switch offline mode on (its screen opens by itself); offline: show the Offline mode screen
   const onClick = () => {
     if (offlineMode || status === 'offline') return openOfflineCenter();
-    // going offline: signed in, show the maps on this device (Offline maps); otherwise the
-    // Offline mode screen explains what works
+    // going offline: signed in with downloaded maps -> the downloaded map itself (on the area where
+    // you are); signed in without maps -> Offline maps (to download one); otherwise the Offline
+    // mode screen explains what works
     if (user) {
       skipNextModeOpen();
       setOfflineMode(true);
-      return navigate('/my-maps');
+      return hasMaps ? navigate('/map', { state: { offlineStart: { at: Date.now() } } }) : navigate('/my-maps');
     }
     return setOfflineMode(true);
   };

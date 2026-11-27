@@ -256,14 +256,15 @@ export default function MapPage() {
     if (!flyOnFirstFix.current || !position || position.restored || !mapRef.current) return;
     flyOnFirstFix.current = false;
     // offline and outside every downloaded map: stay on the map (there is nothing to see there)
-    if (status === 'offline' && picked && picked.inside === false) return;
+    if (offlineNow && picked && picked.inside === false) return;
     mapRef.current.flyTo([position.lat, position.lng], Math.max(mapRef.current.getZoom(), 16));
   }, [position]);
 
   // The downloaded area to open on: where you are (GPS), else the one used last, else the newest.
   const offlineMaps = useMemo(() => usableMaps(usable), [usable]);
   const picked = useMemo(() => pickOfflineArea(offlineMaps, position), [offlineMaps, position]);
-  const offlineNow = status === 'offline';
+  // no internet: no network / offline mode, or opened because the internet did not work at start
+  const offlineNow = status === 'offline' || (Boolean(routerLocation.state?.offlineStart) && status === 'limited');
   const [activeArea, setActiveArea] = useState(null);
   const showArea = (r) => {
     setActiveArea(r.id);
@@ -432,7 +433,7 @@ export default function MapPage() {
               <div className="offline-areas-head">
                 <Icon name="wifiOff" size={15} />
                 <span>
-                  <strong>Offline</strong> · showing your downloaded maps
+                  <strong>{status === 'limited' ? 'No internet' : 'Offline'}</strong> · showing your downloaded maps
                 </span>
               </div>
               {picked?.inside === false && position && (

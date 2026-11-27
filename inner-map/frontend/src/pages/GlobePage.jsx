@@ -253,7 +253,10 @@ export default function GlobePage() {
   const savedBasemap = useRef(null);
   if (!savedBasemap.current) savedBasemap.current = readBasemap();
   const sb = savedBasemap.current;
-  const [mapStyle, setMapStyle] = useState(['labels', 'clean', 'map'].includes(sb.style) ? sb.style : 'labels');
+  // The Earth always opens as a satellite globe when online: the "Map" type can be chosen any
+  // time, but it is not kept for the next start (the satellite details - with or without names -
+  // are). Offline it is a map anyway (satellite needs internet).
+  const [mapStyle, setMapStyle] = useState(sb.style === 'clean' ? 'clean' : sb.style === 'map' && sb.names === false ? 'clean' : 'labels');
   const [detail, setDetail] = useState(['clean', 'exploration', 'everything', 'custom'].includes(sb.detail) ? sb.detail : 'everything');
   const [namesPref, setNamesPref] = useState(sb.names ?? true); // names on satellite (kept while the map type shows)
   const [showPlaces, setShowPlaces] = useState(sb.places ?? true);

@@ -1392,3 +1392,76 @@ a {
     animation-duration: 240s;
   }
 }
+
+/* ---- Offline: the downloaded maps on the 2D map (opened directly when there is no internet) */
+.offline-areas {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--float-shadow);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.offline-areas-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.offline-areas-head svg {
+  color: var(--warn);
+  flex: none;
+}
+.offline-areas-head strong {
+  color: var(--text);
+}
+.offline-areas-note {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--warn);
+  background: var(--warn-weak);
+  border-radius: var(--r-sm);
+  padding: 5px 8px;
+}
+.offline-areas-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+.offline-areas-chips::-webkit-scrollbar {
+  display: none;
+}
+.offline-areas-chips button {
+  flex: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  min-height: 30px;
+}
+.offline-areas-chips button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+.earth-offline-wait {
+  position: fixed;
+  inset: 0;
+  background: #05070d;
+}
+@media (max-width: 820px) {
+  .offline-areas {
+    max-width: calc(100% - 54px); /* room for the zoom / location buttons on the right */
+  }
+}

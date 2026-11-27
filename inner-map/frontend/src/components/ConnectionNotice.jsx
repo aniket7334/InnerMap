@@ -2,9 +2,11 @@
 // between online and offline - by itself (the connection dropped or came back) or because the
 // user switched offline mode.
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation as useRouterLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { useConnectivity } from '../hooks/ConnectivityContext';
+import { useRegions } from '../hooks/useRegions';
+import { usableMaps } from '../offline/offlineStart';
 import Icon from './Icon';
 import { openOfflineCenter, skipNextModeOpen } from '../offline/offlineCenterEvents';
 import '../styles/connection.css';
@@ -50,15 +52,27 @@ export function OfflineModeToggle({ className = '' }) {
 
 export default function ConnectionNotice() {
   const { online, offlineMode, networkOnline, setOfflineMode } = useConnectivity();
+  const { user } = useAuth();
+  const { regions } = useRegions(user?.id);
+  const navigate = useNavigate();
+  const { pathname } = useRouterLocation();
+  const hasMaps = usableMaps(regions).length > 0;
   const prev = useRef({ online, offlineMode, networkOnline });
-  const [notice, setNotice] = useState(null); // { tone, title, text, action }
+  const [notice, setNotice] = useState(null); // { tone, title, text, toMap }
 
   useEffect(() => {
     const p = prev.current;
     prev.current = { online, offlineMode, networkOnline };
+    // The connection dropped while the app is in use and maps are downloaded: a small notice with
+    // a button to the offline map (the app does not jump away from what you are doing).
+    if (!offlineMode && p.networkOnline && !networkOnline && hasMaps) {
+      setNotice({ tone: 'off', title: 'You are offline', text: 'Your downloaded maps, search and directions still work.', toMap: true });
+      const t = setTimeout(() => setNotice(null), 9000);
+      return () => clearTimeout(t);
+    }
     // offline now: the Offline mode screen says so - drop any earlier "back online" notice
     if (offlineMode || !networkOnline) {
-      setNotice(null);
+      if (notice?.tone !== 'off') setNotice(null);
       return undefined;
     }
     let next = null;
@@ -87,6 +101,17 @@ export default function ConnectionNotice() {
       {notice.tone === 'off' && offlineMode && (
         <button type="button" onClick={() => setOfflineMode(false)}>
           Go online
+        </button>
+      )}
+      {notice.toMap && pathname !== '/map' && (
+        <button
+          type="button"
+          onClick={() => {
+            setNotice(null);
+            navigate('/map', { state: { offlineStart: { at: Date.now() } } });
+          }}
+        >
+          Open offline map
         </button>
       )}
       <button type="button" className="conn-notice-close" onClick={() => setNotice(null)} aria-label="Dismiss">

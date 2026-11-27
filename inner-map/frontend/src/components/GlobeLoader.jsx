@@ -1,8 +1,12 @@
 // Loads the 3D globe page on demand. CesiumJS is large (~4 MB), so it is a separate
 // download that only happens when the user opens the globe. If that code is not on the
 // device yet and there is no connection, explain instead of showing a blank page.
-import { Component, Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/AuthContext';
+import { useConnectivity } from '../hooks/ConnectivityContext';
+import { useRegions } from '../hooks/useRegions';
+import { internetWorks, markStartChecked, startChecked, usableMaps } from '../offline/offlineStart';
 import OrbitSplashLite from './OrbitSplashLite';
 import { splashState, useSplashState } from './splashState';
 
@@ -89,7 +93,42 @@ class GlobeErrorBoundary extends Component {
   }
 }
 
+/**
+ * No internet at start and maps downloaded: open the 2D offline map on the right area instead
+ * of the 3D Earth (faster, lighter, and its street maps always work offline). Once per app start.
+ */
+function useOfflineStart() {
+  const { user } = useAuth();
+  const { status, lastChecked } = useConnectivity();
+  const { regions, loading } = useRegions(user?.id);
+  const navigate = useNavigate();
+  const decided = useRef(startChecked());
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    if (decided.current || loading) return;
+    const done = () => {
+      decided.current = true;
+      markStartChecked();
+      rerender((n) => n + 1);
+    };
+    const go = () => {
+      done();
+      navigate('/map', { replace: true, state: { offlineStart: { at: Date.now() } } });
+    };
+    if (!user || !usableMaps(regions).length) return done(); // nothing downloaded: the Earth as usual
+    if (status === 'offline') return go(); // no network, or offline mode
+    if (lastChecked == null) return; // the first connection check has not answered yet
+    if (status === 'online') return done();
+    // connected, but the Inner Map server does not answer: is it the internet, or only the server?
+    done();
+    internetWorks().then((ok) => !ok && navigate('/map', { replace: true, state: { offlineStart: { at: Date.now() } } }));
+  }, [user, regions, loading, status, lastChecked, navigate]);
+  // with no network, wait for the (quick) decision before starting the heavy 3D Earth
+  return !decided.current && status === 'offline' && Boolean(user);
+}
+
 export default function GlobeLoader() {
+  const waiting = useOfflineStart();
   // a fresh loading screen each time the Earth page opens
   const [ready] = useState(() => {
     splashState.reset(canShow3d() ? '3d' : '2d');
@@ -97,6 +136,7 @@ export default function GlobeLoader() {
   });
   // (no reset on unmount: React's development StrictMode unmounts and remounts once, and a reset
   // there would swap the 3D loading screen for the light one; the next visit resets anyway)
+  if (waiting) return <div className="earth-offline-wait" aria-busy="true" />;
   return (
     <GlobeErrorBoundary>
       {ready && <LoadingScreen />}

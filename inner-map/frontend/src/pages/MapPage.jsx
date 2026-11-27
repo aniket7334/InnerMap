@@ -22,6 +22,8 @@ import { CATEGORY_COLOURS, LABEL_FILTER_CATEGORIES, categoryLabel, categoryOf, k
 import GpsStatus, { GpsStartupPrompt } from '../components/GpsStatus';
 import MeasurePanel from '../components/MeasurePanel';
 import NavigationView from '../components/NavigationView';
+import { pickOfflineArea, rememberArea, usableMaps } from '../offline/offlineStart';
+import { formatDistance } from '../maps/geo';
 
 const VIEW_OPTIONS = [
   { id: 'default', label: 'Default', note: 'Streets, places, landmarks' },
@@ -253,16 +255,43 @@ export default function MapPage() {
   useEffect(() => {
     if (!flyOnFirstFix.current || !position || position.restored || !mapRef.current) return;
     flyOnFirstFix.current = false;
+    // offline and outside every downloaded map: stay on the map (there is nothing to see there)
+    if (status === 'offline' && picked && picked.inside === false) return;
     mapRef.current.flyTo([position.lat, position.lng], Math.max(mapRef.current.getZoom(), 16));
   }, [position]);
 
+  // The downloaded area to open on: where you are (GPS), else the one used last, else the newest.
+  const offlineMaps = useMemo(() => usableMaps(usable), [usable]);
+  const picked = useMemo(() => pickOfflineArea(offlineMaps, position), [offlineMaps, position]);
+  const offlineNow = status === 'offline';
+  const [activeArea, setActiveArea] = useState(null);
+  const showArea = (r) => {
+    setActiveArea(r.id);
+    rememberArea(r.id);
+    setFitTo({ ...r.bounds });
+  };
+
   const autoFitted = useRef(false);
-  const startArea = usable[0]?.bounds || (provider.kind === 'vector' && coverage?.available ? coverage.bounds : null);
+  const startArea = picked?.region.bounds || (provider.kind === 'vector' && coverage?.available ? coverage.bounds : null);
   useEffect(() => {
-    if (autoFitted.current || focus || (position && !position.restored) || !startArea) return;
+    if (autoFitted.current || focus || !startArea) return;
+    // a live GPS fix inside a downloaded area: the map flies to it (above) - nothing to fit
+    if (position && !position.restored && picked?.inside !== false) return;
     autoFitted.current = true;
+    if (picked) setActiveArea(picked.region.id);
     setFitTo({ ...startArea });
-  }, [startArea, position, focus]);
+  }, [startArea, position, focus]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // opened because there is no internet: the chosen area, even if a live fix arrived first
+  const offlineStart = routerLocation.state?.offlineStart;
+  useEffect(() => {
+    if (!offlineStart || !picked) return;
+    setActiveArea(picked.region.id);
+    if (picked.inside && position) {
+      mapRef.current?.setView([position.lat, position.lng], Math.max(mapRef.current?.getZoom() || 0, 16));
+      flyOnFirstFix.current = false;
+    } else setFitTo({ ...picked.region.bounds });
+  }, [offlineStart?.at, Boolean(picked)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fit the map to a newly calculated route.
   useEffect(() => {
@@ -398,6 +427,30 @@ export default function MapPage() {
               <Icon name="route2" size={17} /> <span className="ctrl-label">Directions</span>
             </button>
           </div>
+          {offlineNow && offlineMaps.length > 0 && !routeOpen && !measure && (
+            <div className="offline-areas" role="region" aria-label="Your downloaded maps">
+              <div className="offline-areas-head">
+                <Icon name="wifiOff" size={15} />
+                <span>
+                  <strong>Offline</strong> · showing your downloaded maps
+                </span>
+              </div>
+              {picked?.inside === false && position && (
+                <p className="offline-areas-note">
+                  You are {formatDistance(picked.meters)} outside your offline maps. The nearest is {picked.region.name}.
+                </p>
+              )}
+              {offlineMaps.length > 1 && (
+                <div className="offline-areas-chips">
+                  {offlineMaps.map((r) => (
+                    <button key={r.id} type="button" className={activeArea === r.id ? 'on' : ''} onClick={() => showArea(r)} aria-pressed={activeArea === r.id}>
+                      {r.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {measure && <MeasurePanel state={measure} setState={setMeasure} route={routeView.route} onClose={() => setMeasure(null)} />}
           {addMenu && (
             <div className="ctrl-popover ctrl-menu">

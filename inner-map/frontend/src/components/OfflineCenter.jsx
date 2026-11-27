@@ -12,6 +12,7 @@ import { checkNow } from '../offline/connectivity';
 import { formatBytes, getStorageEstimate } from '../offline/storage';
 import { getCachedManifest, refreshManifest, regionsWithUpdates } from '../offline/offlineManifest';
 import { OPEN_OFFLINE_CENTER, takeSkipModeOpen } from '../offline/offlineCenterEvents';
+import { usableMaps } from '../offline/offlineStart';
 import Icon from './Icon';
 import '../styles/offline.css';
 
@@ -39,7 +40,7 @@ const NEEDS_INTERNET = [
 export default function OfflineCenter() {
   const { user } = useAuth();
   const { online, offlineMode, networkOnline, pendingCount, setOfflineMode } = useConnectivity();
-  const { regions } = useRegions(user?.id);
+  const { regions, loading: regionsLoading } = useRegions(user?.id);
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState(null); // 'mode' | 'nonet' | 'manual'
@@ -56,18 +57,34 @@ export default function OfflineCenter() {
     setOpen(true);
   }, []);
 
+  // No internet and maps downloaded: the app shows the offline map itself (at start) or a small
+  // notice with a button to it (connection lost while in use) - this screen stays closed then and
+  // opens from the Offline pill. Without downloaded maps it explains what works offline.
+  const hasMaps = usableMaps(regions).length > 0;
+  const firstNonet = useRef(false);
+  useEffect(() => {
+    if (!firstNonet.current || regionsLoading) return;
+    firstNonet.current = false;
+    if (!hasMaps && !networkOnline && !offlineMode) show('nonet');
+  }, [regionsLoading, hasMaps]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // open when offline mode is switched on, or the connection drops (or is missing at start)
   useEffect(() => {
     const p = prev.current;
     prev.current = { offlineMode, networkOnline, first: false };
     if (p.first) {
-      if (!networkOnline && !offlineMode) show('nonet');
+      if (!networkOnline && !offlineMode) {
+        if (regionsLoading) firstNonet.current = true; // decided when the maps list is read
+        else if (!hasMaps) show('nonet');
+      }
       return;
     }
     if (offlineMode && !p.offlineMode) {
       if (!takeSkipModeOpen()) show('mode'); // the Offline button went to Offline maps instead
     }
-    else if (!offlineMode && p.networkOnline && !networkOnline) show('nonet');
+    else if (!offlineMode && p.networkOnline && !networkOnline) {
+      if (!hasMaps) show('nonet');
+    }
     else if (networkOnline && !p.networkOnline && reason === 'nonet') setOpen(false); // connection back
     else if (!offlineMode && p.offlineMode && reason === 'mode') setOpen(false); // went online
   }, [offlineMode, networkOnline]); // eslint-disable-line react-hooks/exhaustive-deps

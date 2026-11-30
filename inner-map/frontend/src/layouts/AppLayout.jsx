@@ -52,9 +52,9 @@ import { formatBytes, getStorageEstimate } from '../offline/storage';
 const WORKSPACE = [
   // Map explorer and Route planner are not listed: directions live on the Earth, and offline maps
   // open (on /map) from Offline maps. Download area opens from the Earth's "Download map" button
-  // and is listed only while it is open.
-  { to: '/download', label: 'Download area', icon: 'download', onlyWhenOpen: true },
+  // and is listed only while it is open - always below Earth, which stays the top item.
   { to: '/', label: 'Earth', icon: 'globe', end: true },
+  { to: '/download', label: 'Download area', icon: 'download', onlyWhenOpen: true },
 ];
 const LIBRARY = [
   { to: '/saved', label: 'Saved places', icon: 'pin' },

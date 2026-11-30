@@ -19,7 +19,10 @@ const DB_NAME = 'inner-map';
 // from the downloaded vector tiles, for offline search. Shared and reference-counted like tiles.
 //  places     key = "<layerId>|<layer>|<kind>|<name>|<lat>|<lng>"
 //             { key, name, nameLower, layer, kind, category, lat, lng, minZoom, population, regions: [regionId...] }
-const DB_VERSION = 4;
+// v5 (travel history, kept on this device only):
+//  travel        key = id   trips, visits and notes of saved places, see offline/travelStore.js
+//  travelPhotos  key = id   { id, userId, itemId, thumb (Blob), photo (Blob), bytes, createdAt }
+const DB_VERSION = 5;
 
 let dbPromise;
 
@@ -83,6 +86,15 @@ function openOnce() {
         if (!db.objectStoreNames.contains('places')) {
           const places = db.createObjectStore('places', { keyPath: 'key' });
           places.createIndex('regions', 'regions', { multiEntry: true });
+        }
+        if (!db.objectStoreNames.contains('travel')) {
+          const travel = db.createObjectStore('travel', { keyPath: 'id' });
+          travel.createIndex('userId', 'userId');
+        }
+        if (!db.objectStoreNames.contains('travelPhotos')) {
+          const photos = db.createObjectStore('travelPhotos', { keyPath: 'id' });
+          photos.createIndex('itemId', 'itemId');
+          photos.createIndex('userId', 'userId');
         }
         if (!db.objectStoreNames.contains('routing')) {
           const routing = db.createObjectStore('routing', { keyPath: 'regionId' });

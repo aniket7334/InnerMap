@@ -1685,7 +1685,6 @@ export default function GlobePage() {
                     <span>{user.email}</span>
                   </div>
                   {[
-                    ['/map', 'Map explorer'],
                     ['/saved', 'Saved places'],
                     ['/my-maps', 'Offline maps'],
                     ['/dashboard', 'Overview'],

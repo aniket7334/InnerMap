@@ -7,6 +7,17 @@ import { errorMessage } from '../services/api';
 import Alert from '../components/Alert';
 import { formatCoord, formatDistance } from '../maps/geo';
 import { confirmDialog } from '../components/ConfirmDialog';
+import { useSearchParams } from 'react-router-dom';
+import TravelHistory, { TravelPrivacy } from '../components/TravelHistory';
+import '../styles/travel.css';
+
+// Account: Profile (name, email, password) · Travel history (places, routes, saved places, notes,
+// photos - on this device) · Privacy (recording, storage, and the optional server location backup).
+const TABS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'history', label: 'Travel history' },
+  { id: 'privacy', label: 'Privacy' },
+];
 
 export default function ProfilePage() {
   const { user, updateUser } = useAuth();
@@ -19,6 +30,9 @@ export default function ProfilePage() {
   const [consentOpen, setConsentOpen] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
   const [history, setHistory] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'profile';
+  const setTab = (id) => setParams(id === 'profile' ? {} : { tab: id }, { replace: true });
 
   useEffect(() => setProfile({ name: user.name, email: user.email }), [user.name, user.email]);
 
@@ -80,20 +94,31 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="page narrow">
+    <div className="page narrow acc-page">
       <div className="page-head">
         <div>
           <h1>Account</h1>
-          <p className="muted">Member since {new Date(user.createdAt).toLocaleDateString()}</p>
+          {tab === 'profile' && <p className="muted">Member since {new Date(user.createdAt).toLocaleDateString()}</p>}
         </div>
       </div>
-      {!online && <Alert tone="warning">Profile changes need a connection to the Inner Map server.</Alert>}
+      <div className="acc-tabs" role="tablist" aria-label="Account">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'history' && <TravelHistory userId={user.id} />}
+      {tab === 'privacy' && <TravelPrivacy userId={user.id} />}
+      {tab === 'profile' && !online && <Alert tone="warning">Profile changes need a connection to the Inner Map server.</Alert>}
       {msg && (
         <Alert tone={msg.tone} onClose={() => setMsg(null)}>
           {msg.text}
         </Alert>
       )}
 
+      {tab === 'profile' && (
+      <>
       <section className="card">
         <h3>Account details</h3>
         <form className="stack" onSubmit={saveProfile}>
@@ -146,14 +171,17 @@ export default function ProfilePage() {
           </button>
         </form>
       </section>
+      </>
+      )}
 
-      <section className="card">
-        <h3>Location history</h3>
+      {tab === 'privacy' && (
+      <section className="card th-sect">
+        <h3>Back up GPS points to your account</h3>
         <p className="small">
           Status: <strong>{user.locationHistoryEnabled ? 'On' : 'Off'}</strong>
         </p>
         <p className="muted small">
-          Off by default. Live tracking on the map works without it - your position stays on this device.
+          Off by default. Separate from Travel history (which stays on this device): this sends raw GPS points to the Inner Map server so they are kept with your account.
         </p>
 
         {!user.locationHistoryEnabled && !consentOpen && (
@@ -229,6 +257,7 @@ export default function ProfilePage() {
           <p className="muted small">No history recorded yet. Start tracking on the map to record points.</p>
         )}
       </section>
+      )}
     </div>
   );
 }

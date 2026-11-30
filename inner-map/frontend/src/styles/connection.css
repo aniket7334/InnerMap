@@ -261,3 +261,6 @@
     bottom: calc(var(--bottom-nav-h, 56px) + 12px + env(safe-area-inset-bottom));
   }
 }
+.flight-reminder.calm .flight-reminder-icon {
+  background: linear-gradient(135deg, #22c55e, #0ea5e9);
+}

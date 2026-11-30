@@ -27,6 +27,7 @@ import SettingsPage from './pages/SettingsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import ConnectionNotice from './components/ConnectionNotice';
 import OfflineCenter from './components/OfflineCenter';
+import FlightReminder from './components/FlightReminder';
 import RoadDataSync from './components/RoadDataSync';
 
 export default function App() {
@@ -38,6 +39,7 @@ export default function App() {
           <TypographyProvider>
           <BrowserRouter>
             <ConnectionNotice />
+            <FlightReminder />
             <OfflineCenter />
             <RoadDataSync />
             <Routes>

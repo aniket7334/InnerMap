@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useRef, useState, useCallback } f
 import { useAuth } from './AuthContext';
 import { distanceMeters } from '../maps/geo';
 import { enqueue } from '../offline/syncService';
+import { createFlightDetector } from '../location/flightDetect';
 
 const LocationContext = createContext(null);
 
@@ -16,6 +17,24 @@ const HISTORY_MIN_INTERVAL_MS = 60000;
 const HISTORY_FLUSH_MS = 60000;
 const TRACKING_FLAG = 'innermap.tracking';
 const LAST_FIX_KEY = 'innermap.lastFix';
+// The user tapped Stop: GPS stays off (also after the app is closed and opened again) until they
+// start it themselves - e.g. switched off for a flight.
+const STOPPED_KEY = 'innermap.gpsStopped';
+const readStopped = () => {
+  try {
+    return localStorage.getItem(STOPPED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+const writeStopped = (on) => {
+  try {
+    if (on) localStorage.setItem(STOPPED_KEY, '1');
+    else localStorage.removeItem(STOPPED_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+};
 // Startup: remember that we already explained/asked, so the request is not repeated.
 const STARTUP_KEY = 'innermap.gpsStartup'; // 'asked' | 'dismissed'
 // A fix older than this while tracking is shown as "last known" (signal probably lost).
@@ -115,6 +134,10 @@ export function LocationProvider({ children }) {
   const [tracking, setTracking] = useState(false);
   const [permission, setPermission] = useState('unknown');
   const [now, setNow] = useState(Date.now());
+  // flying? (speed / height from the live fixes, see location/flightDetect.js)
+  const [flight, setFlight] = useState({ flying: false, speedKmh: null, altitudeM: null });
+  const flightDetector = useRef(null);
+  if (!flightDetector.current) flightDetector.current = createFlightDetector();
 
   // Re-evaluate "live" vs "last known" every few seconds.
   useEffect(() => {
@@ -200,6 +223,8 @@ export function LocationProvider({ children }) {
       setErrorType(null);
       setLocating(false);
       recordHistory(p);
+      const fl = flightDetector.current(p);
+      setFlight((prev) => (prev.flying === fl.flying && prev.speedKmh === fl.speedKmh && prev.altitudeM === fl.altitudeM ? prev : fl));
       try {
         // do not replace a good saved fix (from the last 30 min) with a rough estimate
         const saved = readLastFix();
@@ -237,6 +262,7 @@ export function LocationProvider({ children }) {
     setLocating(true);
     setStartupPrompt(false);
     writeStartup('asked');
+    writeStopped(false);
     watchId.current = navigator.geolocation.watchPosition(onPosition, onError, WATCH_OPTIONS);
     setTracking(true);
     try {
@@ -246,7 +272,9 @@ export function LocationProvider({ children }) {
     }
   }, [supported, onPosition, onError]);
 
-  const stopTracking = useCallback(() => {
+  // remember: the user switched GPS off - keep it off at the next app start too (not on logout)
+  const stopTracking = useCallback((opts) => {
+    if (opts?.remember !== false) writeStopped(true);
     if (watchId.current !== null) navigator.geolocation.clearWatch(watchId.current);
     watchId.current = null;
     setTracking(false);
@@ -305,7 +333,7 @@ export function LocationProvider({ children }) {
   // Resume tracking after a reload if it was on; stop it on logout.
   useEffect(() => {
     if (!user) {
-      if (watchId.current !== null) stopTracking();
+      if (watchId.current !== null) stopTracking({ remember: false });
       startupDone.current = false; // run the startup flow again for the next sign-in
       setStartupPrompt(false);
       setError(null);
@@ -343,6 +371,7 @@ export function LocationProvider({ children }) {
       return;
     }
     const decide = (state) => {
+      if (readStopped()) return; // switched off by the user (e.g. for a flight): stays off
       if (state === 'granted') startTracking();
       else if (state === 'denied') {
         setErrorType('denied');
@@ -411,6 +440,7 @@ export function LocationProvider({ children }) {
         quality,
         approximate,
         ageMs,
+        flight,
       }}
     >
       {children}

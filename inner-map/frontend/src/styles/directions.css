@@ -536,3 +536,31 @@
     order: -1;
   }
 }
+
+/* Directions form closed (X), route kept: Edit brings the form back, X here closes everything */
+.rp-result-top {
+  position: relative;
+}
+.rp-result-tools {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rp-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--accent-weak, #e8effd);
+  color: var(--accent, #2563eb);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}

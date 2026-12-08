@@ -285,6 +285,9 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
   // phone the route form above it otherwise fills the screen
   const resultRef = useRef(null);
   useEffect(() => {
+    if (!route) setPlanHidden(false); // a new search shows the form again
+  }, [route]);
+  useEffect(() => {
     if (!route) return undefined;
     const t = setTimeout(() => {
       const card = resultRef.current;
@@ -298,6 +301,9 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
   const [busy, setBusy] = useState(false);
   const [coverage, setCoverage] = useState([]);
   const [collapsed, setCollapsed] = useState(false);
+  // X with a route on screen closes only the Directions form; the route and Start navigation stay
+  // (their own X closes everything). Without a route, X closes the panel as before.
+  const [planHidden, setPlanHidden] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
   const [recent, setRecent] = useState(() => readRecent(userId));
   // the place field being typed in (keyboard up on phones): 'start' | 'end' | null. Moving from one
@@ -450,6 +456,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
   return (
     <div className={`route-panel rp ${collapsed ? 'collapsed' : ''} ${route ? 'has-route' : ''}`} role="dialog" aria-label="Directions">
       {/* ---------------- route card: where from, where to, how */}
+      {!planHidden && (
       <section className="rp-card rp-plan">
         <div className="rp-head">
           <button type="button" className="rp-title" onClick={() => setCollapsed((c) => !c)} aria-expanded={!collapsed}>
@@ -467,7 +474,16 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
           <button type="button" className="icon-btn" onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? 'Expand directions' : 'Collapse directions'}>
             <Icon name="chevronDown" size={16} className={collapsed ? '' : 'rp-flip'} />
           </button>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close directions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => {
+              if (!route) return onClose();
+              setCollapsed(false);
+              return setPlanHidden(true);
+            }}
+            aria-label="Close directions"
+          >
             <Icon name="close" size={16} />
           </button>
         </div>
@@ -589,6 +605,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
           </div>
         )}
       </section>
+      )}
 
       {/* ---------------- explore card: recent + find nearby (before a route) */}
       {!collapsed && !route && !busy && (
@@ -675,6 +692,16 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
             <span className="rp-mode-icon">
               <Icon name={mode.icon} size={22} />
             </span>
+            {planHidden && (
+              <span className="rp-result-tools">
+                <button type="button" className="rp-edit" onClick={() => setPlanHidden(false)}>
+                  <Icon name="edit" size={14} /> Edit
+                </button>
+                <button type="button" className="icon-btn" onClick={onClose} aria-label="Close route">
+                  <Icon name="close" size={16} />
+                </button>
+              </span>
+            )}
             <div className="rp-result-main">
               <div className="rp-time">
                 {route.durationIsEstimate ? '≈ ' : ''}

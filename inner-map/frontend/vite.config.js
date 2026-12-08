@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -20,13 +20,17 @@ function cesiumAssets() {
 // The React app calls the API with relative URLs (/api/...). Vite forwards them to
 // the Express server, so the browser sees one origin (no CORS issues, and the
 // service worker can treat everything under "/" as the app).
-const proxy = {
-  '/api': { target: 'http://localhost:5000', changeOrigin: true },
-  '/tiles': { target: 'http://localhost:5000', changeOrigin: true },
-  '/globe-data': { target: 'http://localhost:5000', changeOrigin: true },
-};
+// DEV_PROXY_TARGET (e.g. in .env.live) sends them to the hosted server instead - used for live
+// reload on a phone, where the app runs at http://localhost:5190 (same origin, so no CORS).
+const proxyTo = (target) => ({
+  '/api': { target, changeOrigin: true },
+  '/tiles': { target, changeOrigin: true },
+  '/globe-data': { target, changeOrigin: true },
+});
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const proxy = proxyTo(loadEnv(mode, process.cwd(), '').DEV_PROXY_TARGET || 'http://localhost:5000');
+  return {
   plugins: [react(), cesiumAssets()],
   server: {
     port: 5173,
@@ -42,4 +46,5 @@ export default defineConfig({
     // which is why the warning limit is high.
     chunkSizeWarningLimit: 4500,
   },
+  };
 });

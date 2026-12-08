@@ -1,5 +1,19 @@
 apply plugin: 'com.android.application'
 
+// Version = number of git commits, so every new build is a higher version than the last one
+// (Android then installs it as an update, and Settings -> Apps -> InnerMap shows which build
+// is on the phone). Falls back to 1 where git is not available.
+def innermapBuildNumber = {
+    try {
+        def p = ['git', 'rev-list', '--count', 'HEAD'].execute(null, rootDir)
+        def out = p.text.trim()
+        p.waitFor()
+        return out.isInteger() ? out.toInteger() : 1
+    } catch (ignored) {
+        return 1
+    }
+}()
+
 android {
     namespace "com.innermap.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +21,8 @@ android {
         applicationId "com.innermap.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode innermapBuildNumber
+        versionName "1.0.${innermapBuildNumber}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -238,6 +238,8 @@ export default function GlobePage() {
   const pageRef = useRef(null);
   const containerRef = useRef(null);
   const viewerRef = useRef(null);
+  // false on phone graphics chips that draw the ground atmosphere black (see the viewer set-up)
+  const groundHazeOk = useRef(true);
   const sourcesRef = useRef({});
   const userEntitiesRef = useRef(null);
   const baseLayerRef = useRef(null);
@@ -383,6 +385,13 @@ export default function GlobePage() {
         scene.logarithmicDepthBuffer = false;
         scene.highDynamicRange = false;
       }
+      // Phone graphics chips (seen on an Adreno 619) draw Cesium's ground atmosphere - the haze
+      // over the land - as solid black while the whole Earth is in view; close up it fades out,
+      // so only the zoomed-out globe went black. Phones get the clean globe without that haze
+      // (the glow at the Earth's edge and the stars stay).
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+      if (touch || /adreno|mali|powervr|apple gpu|immortalis|xclipse/i.test(gpu)) groundHazeOk.current = false;
     } catch {
       /* keep Cesium's defaults */
     }
@@ -419,7 +428,7 @@ export default function GlobePage() {
       .catch(() => {}); // offline: the cached copy (if any) is used
     // Space look: stars, atmosphere glow, no day/night shading (whole Earth evenly lit).
     scene.globe.enableLighting = false;
-    scene.globe.showGroundAtmosphere = true;
+    scene.globe.showGroundAtmosphere = groundHazeOk.current;
     if (scene.skyAtmosphere) scene.skyAtmosphere.show = true;
     if (scene.skyBox) scene.skyBox.show = true;
     scene.backgroundColor = Color.BLACK;
@@ -948,7 +957,7 @@ export default function GlobePage() {
     const { scene } = viewer;
     if (scene.skyBox) scene.skyBox.show = showSky;
     if (scene.skyAtmosphere) scene.skyAtmosphere.show = showSky;
-    scene.globe.showGroundAtmosphere = showSky;
+    scene.globe.showGroundAtmosphere = showSky && groundHazeOk.current;
     scene.requestRender();
   }, [ready, showSky]);
 

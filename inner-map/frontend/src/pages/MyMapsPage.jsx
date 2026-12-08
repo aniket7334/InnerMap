@@ -11,6 +11,7 @@ import { useLocation } from '../hooks/LocationContext';
 import Alert from '../components/Alert';
 import Icon from '../components/Icon';
 import ProgressBar from '../components/ProgressBar';
+import { downloadProgress } from '../offline/downloadProgress';
 import { useInitialFit, unionBounds } from '../hooks/useInitialFit';
 import { providerForRegion } from '../maps/providers';
 import { cancelDownload, deleteRegion, resumeDownload, pauseDownload, isDownloading, downloadRoutingData } from '../offline/downloadManager';
@@ -379,7 +380,7 @@ export default function MyMapsPage() {
                   !running &&
                   Boolean(source?.offlineAllowed) &&
                   (['interrupted', 'cancelled', 'partial', 'failed', 'paused'].includes(r.status) || (r.status === 'completed' && packsUnfinished));
-                const pct = r.tileCount ? Math.round((r.doneCount / r.tileCount) * 100) : 0;
+                const pct = downloadProgress(r).pct;
                 const side =
                   r.routing?.status === 'downloading'
                     ? r.routing.waiting
@@ -388,7 +389,7 @@ export default function MyMapsPage() {
                     : r.status === 'completed'
                       ? formatBytes(totalSize(r))
                       : r.status === 'downloading'
-                        ? `${pct}%`
+                        ? downloadProgress(r).short
                         : STATUS_LABEL[r.status] || r.status;
                 const noRoads = r.status === 'completed' && r.routing?.status !== 'completed' && r.routing?.status !== 'downloading';
                 const items = [

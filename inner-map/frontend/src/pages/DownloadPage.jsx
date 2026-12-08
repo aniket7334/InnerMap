@@ -11,7 +11,8 @@ import ProgressBar from '../components/ProgressBar';
 import Icon from '../components/Icon';
 import { DOWNLOAD_LIMITS } from '../maps/providers';
 import { boundsAround, boundsAreaKm2, boundsIntersection, toBoundsObject } from '../maps/tileMath';
-import { estimateDownload, startDownload, cancelDownload, pauseDownload, estimatePack, PACKS } from '../offline/downloadManager';
+import { estimateDownload, exactMapSize, startDownload, cancelDownload, pauseDownload, estimatePack, PACKS } from '../offline/downloadManager';
+import { downloadProgress } from '../offline/downloadProgress';
 import { formatBytes, getStorageEstimate } from '../offline/storage';
 import { searchPlaces } from '../services/geocodeService';
 import { fetchRoutingInfo } from '../services/routingApi';
@@ -177,6 +178,22 @@ export default function DownloadPage() {
     () => (target ? estimateDownload(provider, target, zoomMin, effectiveMax) : { tiles: 0, bytes: 0 }),
     [provider, target, zoomMin, effectiveMax]
   );
+  // the exact size of the map from the server (a guess from the tile count until it answers)
+  const [exactMap, setExactMap] = useState(null); // { key, bytes, tiles }
+  const exactKey = target ? [target.south, target.west, target.north, target.east, estimate.dataZoomMin, estimate.dataZoomMax, provider.id].join('|') : '';
+  useEffect(() => {
+    if (!target || !isVector) return undefined;
+    const ctrl = new AbortController();
+    const t = setTimeout(async () => {
+      const r = await exactMapSize(provider, target, estimate.dataZoomMin, estimate.dataZoomMax, ctrl.signal);
+      if (r) setExactMap({ key: exactKey, bytes: r.bytes, tiles: r.tiles });
+    }, 350);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [exactKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mapBytes = exactMap?.key === exactKey ? exactMap.bytes : null;
   const packEstimates = useMemo(() => {
     const out = {};
     for (const id of Object.keys(PACKS)) out[id] = target ? estimatePack(id, target, zoomMin, null) : { tiles: 0, bytes: 0 };
@@ -184,7 +201,8 @@ export default function DownloadPage() {
   }, [target, zoomMin]);
   const chosenPacks = Object.keys(PACKS).filter((id) => packs[id] && PACKS[id].source.offlineAllowed);
   const totalTiles = estimate.tiles + chosenPacks.reduce((n, id) => n + packEstimates[id].tiles, 0);
-  const totalBytes = estimate.bytes + chosenPacks.reduce((n, id) => n + packEstimates[id].bytes, 0);
+  const totalBytes = (mapBytes ?? estimate.bytes) + chosenPacks.reduce((n, id) => n + packEstimates[id].bytes, 0);
+  const totalExact = mapBytes != null && chosenPacks.length === 0;
   const tooBig = totalTiles > DOWNLOAD_LIMITS.maxTilesPerDownload;
   const lowStorage = storageInfo?.available != null && totalBytes > storageInfo.available * 0.9;
   // Our own server's tiles need the API reachable; other providers just need internet.
@@ -520,7 +538,9 @@ export default function DownloadPage() {
           <ul className="pack-list">
             <li>
               <strong>Map</strong> <span className="muted small">({provider.label})</span>
-              <span className="pack-size">~{formatBytes(estimate.bytes)}</span>
+              <span className="pack-size" title={mapBytes != null ? 'Exact size, from the server' : 'Estimate'}>
+                {mapBytes != null ? formatBytes(mapBytes) : `~${formatBytes(estimate.bytes)}`}
+              </span>
               <small className="muted block">
                 {isVector
                   ? 'Roads, streets, buildings (outlines), place names, shops, restaurants and other points of interest from OpenStreetMap.'
@@ -572,8 +592,11 @@ export default function DownloadPage() {
                   <strong className={tooBig ? 'error-text' : ''}>{totalTiles.toLocaleString()}</strong>
                 </div>
                 <div>
-                  <span className="muted small">Est. size</span>
-                  <strong className={lowStorage ? 'error-text' : ''}>~{formatBytes(totalBytes)}</strong>
+                  <span className="muted small">{totalExact ? 'Download size' : 'Est. size'}</span>
+                  <strong className={lowStorage ? 'error-text' : ''}>
+                    {totalExact ? '' : '~'}
+                    {formatBytes(totalBytes)}
+                  </strong>
                 </div>
                 {storageInfo?.available != null && (
                   <div>
@@ -660,8 +683,8 @@ export default function DownloadPage() {
                 <>
                   <ProgressBar value={job.doneCount} max={job.tileCount} label="Download progress" />
                   <div className="muted small">
-                    Map: {job.doneCount.toLocaleString()} / {job.tileCount.toLocaleString()} tiles · {formatBytes(job.size)}
-                    {job.failedCount > 0 && ` · ${job.failedCount} failed`}
+                    Map: {downloadProgress(job).text}
+                    {job.failedCount > 0 && ` · ${job.failedCount} tiles failed`}
                   </div>
                 </>
               )}

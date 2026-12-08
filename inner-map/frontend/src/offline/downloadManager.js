@@ -10,9 +10,9 @@
 // The manager lives at module level, so a download keeps running while the user
 // moves between pages of the app.
 import { getProvider, providerForRegion, buildTileUrl, downloadZoomRange, DOWNLOAD_LIMITS, SATELLITE_SOURCE, TERRAIN_SOURCE } from '../maps/providers';
-import { countTiles, iterateTiles, tileKey } from '../maps/tileMath';
+import { countTiles, iterateTiles, tileKey, tileRange } from '../maps/tileMath';
 import { uuid } from './db';
-import { addRegionRef, putTile, releaseRegion, releaseRegionLayer, compressBlob } from './tileStore';
+import { addRegionRef, addRegionRefs, putTile, putTiles, releaseRegion, releaseRegionLayer, compressBlob, canCompress } from './tileStore';
 import { saveRegion, getRegion, patchRegion, listRegions, deleteRegionRecord } from './regionStore';
 import { getStorageEstimate, requestPersistentStorage, isQuotaError } from './storage';
 import { queueMapCreate, queueMapDelete } from './syncService';
@@ -262,8 +262,10 @@ export async function startDownload({ userId, name, bounds, zoomMin, zoomMax, pr
   const zMin = Math.max(provider.minZoom, zoomMin);
   const zMax = provider.kind === 'vector' ? provider.maxZoom : Math.min(provider.maxZoom, zoomMax);
   if (zMin > zMax) throw new Error('Minimum zoom must not exceed maximum zoom.');
-  const { tiles: tileCount, dataZoomMin, dataZoomMax } = estimateDownload(provider, bounds, zMin, zMax);
+  const { tiles: tileCount, bytes: roughBytes, dataZoomMin, dataZoomMax } = estimateDownload(provider, bounds, zMin, zMax);
   await preflight(provider, tileCount);
+  // the real size of the map, from the server (exact) - shown as "4.1 MB of 10.2 MB" while it runs
+  const exact = await exactMapSize(provider, bounds, dataZoomMin, dataZoomMax);
   const packRecords = {};
   for (const id of packs) {
     if (!PACKS[id]) continue;
@@ -289,6 +291,8 @@ export async function startDownload({ userId, name, bounds, zoomMin, zoomMax, pr
     missingCount: 0,
     failedCount: 0,
     size: 0,
+    estBytes: exact ? exact.bytes : roughBytes,
+    estExact: Boolean(exact),
     status: 'downloading',
     error: null,
     serverId: null,
@@ -317,7 +321,8 @@ export async function resumeDownload(regionId) {
     return region;
   }
   await preflight(provider, region.tileCount);
-  const next = await patchRegion(regionId, { status: 'downloading', error: null });
+  const exact = region.estExact ? null : await exactMapSize(provider, region.bounds, region.dataZoomMin ?? region.zoomMin, region.dataZoomMax ?? region.zoomMax);
+  const next = await patchRegion(regionId, { status: 'downloading', error: null, ...(exact ? { estBytes: exact.bytes, estExact: true } : {}) });
   emit(next);
   run(next, provider);
   return next;
@@ -399,12 +404,165 @@ async function fetchTile(provider, z, x, y, signal) {
   }
 }
 
+// ---- fast downloads: bundles of tiles from the Inner Map server -------------------------------
+// One request returns up to BUNDLE_TILES tiles, already gzip-compressed as the device stores them,
+// and they are written in one database transaction - instead of one request, one compression and
+// two transactions per tile. Other sources (satellite, terrain) still go tile by tile.
+const BUNDLE_TILES = 256;
+const BUNDLE_PARALLEL = 4;
+
+/** The Inner Map vector server behind a tile URL template, or null (other sources: tile by tile). */
+export function bundleBase(source) {
+  const url = source?.url || '';
+  if (source?.kind !== 'vector' || !/\/tiles\/vector\/\{z\}\/\{x\}\/\{y\}\.mvt/.test(url)) return null;
+  return url.replace(/\/\{z\}\/\{x\}\/\{y\}\.mvt.*$/, '');
+}
+
+/** Exact size of the map download from the server: { tiles, bytes } or null when unknown. */
+export async function exactMapSize(provider, bounds, zFrom, zTo, signal) {
+  const base = bundleBase(provider);
+  if (!base || !bounds || !(zFrom <= zTo)) return null;
+  const q = new URLSearchParams({ south: bounds.south, west: bounds.west, north: bounds.north, east: bounds.east, minzoom: zFrom, maxzoom: zTo });
+  try {
+    const res = await fetch(`${base}/size?${q}`, { signal, credentials: 'omit', cache: 'no-store' });
+    if (!res.ok) return null;
+    const j = await res.json();
+    return Number.isFinite(j.bytes) ? j : null;
+  } catch {
+    return null;
+  }
+}
+
+function bundleChunks(bounds, zFrom, zTo) {
+  const out = [];
+  for (let z = zFrom; z <= zTo; z += 1) {
+    const r = tileRange(bounds, z);
+    const stripW = Math.min(r.xMax - r.xMin + 1, BUNDLE_TILES);
+    for (let x0 = r.xMin; x0 <= r.xMax; x0 += stripW) {
+      const x1 = Math.min(r.xMax, x0 + stripW - 1);
+      const rows = Math.max(1, Math.floor(BUNDLE_TILES / (x1 - x0 + 1)));
+      for (let y0 = r.yMin; y0 <= r.yMax; y0 += rows) out.push({ z, x0, x1, y0, y1: Math.min(r.yMax, y0 + rows - 1) });
+    }
+  }
+  return out;
+}
+
+function parseBundle(buf) {
+  const b = new Uint8Array(buf);
+  const v = new DataView(buf);
+  if (b.length < 5 || b[0] !== 73 || b[1] !== 77 || b[2] !== 84 || b[3] !== 66) throw new Error('The server did not send a tile bundle.');
+  const tiles = [];
+  let p = 5;
+  while (p + 13 <= b.length) {
+    const z = v.getUint8(p);
+    const x = v.getUint32(p + 1);
+    const y = v.getUint32(p + 5);
+    const len = v.getUint32(p + 9);
+    p += 13;
+    tiles.push({ z, x, y, bytes: b.slice(p, p + len) });
+    p += len;
+  }
+  return tiles;
+}
+
+async function fetchBundle(base, c, signal) {
+  const url = `${base}/bundle?z=${c.z}&x0=${c.x0}&x1=${c.x1}&y0=${c.y0}&y1=${c.y1}`;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const res = await fetch(url, { signal, credentials: 'omit', cache: 'no-store' });
+      if (res.status === 404) {
+        const e = new Error('This server cannot send tile bundles.');
+        e.noBundles = true;
+        throw e;
+      }
+      if (!res.ok) {
+        const e = new Error(`Tile server answered HTTP ${res.status}`);
+        e.retryable = res.status === 429 || res.status >= 500;
+        throw e;
+      }
+      return parseBundle(await res.arrayBuffer());
+    } catch (err) {
+      if (signal.aborted || err.noBundles) throw err;
+      if (err.retryable === false || attempt >= MAX_RETRIES) throw err;
+      await sleep(500 * 2 ** attempt);
+    }
+  }
+}
+
+/** Bundled download of one vector layer. Returns { counters, stopped, noBundles }. */
+async function downloadBundled({ regionId, layerId, base, bounds, zFrom, zTo, controller, onProgress }) {
+  const counters = { doneCount: 0, missingCount: 0, failedCount: 0, size: 0 };
+  let stopped = null;
+  let noBundles = false;
+  const stop = (status, message) => {
+    if (!stopped) stopped = { status, message };
+    controller.abort();
+  };
+  const chunks = bundleChunks(bounds, zFrom, zTo);
+  let next = 0;
+  async function worker() {
+    while (!controller.signal.aborted && !noBundles) {
+      const c = chunks[next];
+      next += 1;
+      if (!c) return;
+      const keys = [];
+      for (let x = c.x0; x <= c.x1; x += 1) for (let y = c.y0; y <= c.y1; y += 1) keys.push(tileKey(layerId, c.z, x, y));
+      try {
+        const existing = await addRegionRefs(keys, regionId);
+        for (const size of existing.values()) counters.size += size;
+        if (existing.size < keys.length) {
+          if (!navigator.onLine) {
+            stop('interrupted', 'The internet connection was lost. Resume the download when you are back online.');
+            return;
+          }
+          const tiles = await fetchBundle(base, c, controller.signal);
+          const fresh = [];
+          for (const t of tiles) {
+            const key = tileKey(layerId, t.z, t.x, t.y);
+            if (!existing.has(key)) fresh.push({ key, blob: new Blob([t.bytes]), encoding: 'gzip' });
+          }
+          await putTiles(fresh, regionId);
+          for (const t of fresh) counters.size += t.blob.size;
+          counters.missingCount += keys.length - existing.size - fresh.length;
+        }
+      } catch (err) {
+        if (err.noBundles) {
+          noBundles = true;
+          return;
+        }
+        if (controller.signal.aborted) return;
+        if (isQuotaError(err)) {
+          stop('failed', 'Browser storage is full. Delete other downloaded maps and resume this download.');
+          return;
+        }
+        if (!navigator.onLine) {
+          stop('interrupted', 'The internet connection was lost. Resume the download when you are back online.');
+          return;
+        }
+        counters.failedCount += keys.length;
+        console.warn(`[download] bundle z${c.z} failed:`, err.message);
+      }
+      counters.doneCount += keys.length;
+      await onProgress(counters);
+    }
+  }
+  await Promise.all(Array.from({ length: BUNDLE_PARALLEL }, worker));
+  return { counters, stopped, noBundles };
+}
+
 /**
  * Download every tile of one layer inside bounds (zoom zFrom..zTo) into IndexedDB for regionId.
  * Tiles already on the device are only referenced (dedup / resume). Returns counters and, if it
  * had to stop early, { status, message }.
  */
 async function downloadTileSet({ regionId, layerId, source, bounds, zFrom, zTo, compress, controller, onProgress }) {
+  // fast path: whole bundles from the Inner Map server (stored as gzip - needs DecompressionStream)
+  const base = canCompress ? bundleBase(source) : null;
+  if (base) {
+    const r = await downloadBundled({ regionId, layerId, base, bounds, zFrom, zTo, controller, onProgress });
+    if (!r.noBundles) return r;
+    console.info('[download] the server has no bundle download - fetching tile by tile');
+  }
   const counters = { doneCount: 0, missingCount: 0, failedCount: 0, size: 0 };
   let stopped = null;
   const tiles = iterateTiles(bounds, zFrom, zTo);
@@ -477,6 +635,9 @@ async function run(region, provider, { packsOnly = false } = {}) {
     // 1. The map itself (vector or raster tiles of the chosen provider).
     if (!packsOnly) {
       let lastPersist = 0;
+      let lastEmit = 0;
+      // for the speed shown while downloading (MB/s)
+      current = { ...current, startedAt: Date.now(), sizeAtStart: current.size || 0 };
       const { counters, stopped } = await downloadTileSet({
         regionId: region.id,
         layerId: region.layerId,
@@ -488,8 +649,12 @@ async function run(region, provider, { packsOnly = false } = {}) {
         compress: provider.kind === 'vector',
         controller,
         onProgress: async (c) => {
-          emit({ ...current, ...c, status: 'downloading' });
           const now = Date.now();
+          // redraw at most ~6 times a second (a redraw per tile slowed small downloads down)
+          if (now - lastEmit >= 160 || c.doneCount >= current.tileCount) {
+            lastEmit = now;
+            emit({ ...current, ...c, status: 'downloading' });
+          }
           if (now - lastPersist >= PERSIST_EVERY_MS) {
             lastPersist = now;
             await patchRegion(region.id, c);
@@ -517,6 +682,7 @@ async function run(region, provider, { packsOnly = false } = {}) {
       const def = PACKS[packId];
       if (!def) continue;
       let lastPersist = 0;
+      let lastEmit = 0;
       const setPack = (patch) => ({ ...current, packs: { ...current.packs, [packId]: { ...current.packs[packId], ...patch } } });
       emit(setPack({ status: 'downloading', error: null }));
       const { counters, stopped } = await downloadTileSet({
@@ -529,8 +695,11 @@ async function run(region, provider, { packsOnly = false } = {}) {
         compress: false, // JPEG / PNG are already compressed
         controller,
         onProgress: async (c) => {
-          emit(setPack({ ...c, status: 'downloading' }));
           const now = Date.now();
+          if (now - lastEmit >= 160) {
+            lastEmit = now;
+            emit(setPack({ ...c, status: 'downloading' }));
+          }
           if (now - lastPersist >= PERSIST_EVERY_MS) {
             lastPersist = now;
             const fresh = await getRegion(region.id);

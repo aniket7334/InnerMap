@@ -40,6 +40,47 @@ export async function putTile(key, blob, regionId, encoding = null) {
   await tx.done;
 }
 
+/**
+ * Many tiles at once (fast downloads): for each key, if the tile is already stored, add the
+ * region's reference. One transaction for the whole batch. Returns Map key -> stored size.
+ */
+export async function addRegionRefs(keys, regionId) {
+  const db = await getDB();
+  const tx = db.transaction('tiles', 'readwrite');
+  const found = new Map();
+  const recs = await Promise.all(keys.map((k) => tx.store.get(k)));
+  await Promise.all(
+    recs.map((rec, i) => {
+      if (!rec) return null;
+      found.set(keys[i], rec.size || 0);
+      if (rec.regions.includes(regionId)) return null;
+      rec.regions.push(regionId);
+      return tx.store.put(rec);
+    })
+  );
+  await tx.done;
+  return found;
+}
+
+/** Store a batch of new tiles [{ key, blob, encoding }] for regionId in one transaction. */
+export async function putTiles(items, regionId) {
+  if (!items.length) return;
+  const db = await getDB();
+  const tx = db.transaction('tiles', 'readwrite');
+  const now = Date.now();
+  await Promise.all(
+    items.map(async ({ key, blob, encoding }) => {
+      const existing = await tx.store.get(key);
+      if (existing) {
+        if (!existing.regions.includes(regionId)) existing.regions.push(regionId);
+        return tx.store.put(existing);
+      }
+      return tx.store.put({ key, blob, size: blob.size, encoding, regions: [regionId], storedAt: now });
+    })
+  );
+  await tx.done;
+}
+
 // ---- compression (vector tiles compress ~2-3x; PNG/JPEG tiles are stored as-is) ----------
 export const canCompress = typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
 

@@ -47,6 +47,7 @@ function ToolbarGps() {
   );
 }
 import { formatBytes, getStorageEstimate } from '../offline/storage';
+import { downloadProgress } from '../offline/downloadProgress';
 
 // Sidebar groups. "Route planner" opens the Directions panel on the map.
 const WORKSPACE = [
@@ -223,7 +224,7 @@ export default function AppLayout() {
               <span className="sidebar-region-name">{r.name}</span>
               <span className="sidebar-region-meta">
                 {r.status === 'downloading'
-                  ? `${Math.round((r.doneCount / Math.max(1, r.tileCount)) * 100)}%`
+                  ? `${downloadProgress(r).pct}%`
                   : r.status === 'completed'
                     ? formatBytes(r.size)
                     : REGION_STATUS[r.status]}

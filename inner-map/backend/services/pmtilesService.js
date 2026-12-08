@@ -8,7 +8,8 @@
 const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
-const { PMTiles, TileType } = require('pmtiles');
+const zlib = require('zlib');
+const { PMTiles, TileType, Compression, findTile, zxyToTileId } = require('pmtiles');
 
 /** pmtiles "Source" that reads byte ranges from a local file. */
 class NodeFileSource {
@@ -174,4 +175,90 @@ async function getTile(mainFile, areasDir, z, x, y) {
   return null;
 }
 
-module.exports = { getInfo, getTile, closeArchive };
+// ------------------------------------------------------------------ fast downloads
+// The app downloads an area as bundles of tiles (one request per few hundred tiles instead of one
+// per tile) and gets the exact size before it starts. Tiles are sent exactly as stored in the
+// archive (gzip-compressed vector tiles), so the phone stores them as they are - no work on it.
+
+/** Where a tile's compressed bytes are in one archive: { offset, length } or null. */
+async function rawEntry(a, z, x, y) {
+  const h = a.header;
+  const id = zxyToTileId(z, x, y);
+  let dOff = h.rootDirectoryOffset;
+  let dLen = h.rootDirectoryLength;
+  for (let depth = 0; depth < 4; depth += 1) {
+    const dir = await a.pm.cache.getDirectory(a.pm.source, dOff, dLen, h);
+    const e = findTile(dir, id);
+    if (!e) return null;
+    if (e.runLength > 0) return { offset: h.tileDataOffset + e.offset, length: e.length };
+    dOff = h.leafDirectoryOffset + e.offset;
+    dLen = e.length;
+  }
+  return null;
+}
+
+/** The archive (opened) that serves tile z/x/y with its entry, like getTile(): first match wins. */
+async function locate(mainFile, areasDir, z, x, y) {
+  const tb = tileBounds(z, x, y);
+  for (const file of archiveFiles(mainFile, areasDir)) {
+    const a = await openArchive(file).catch(() => null);
+    if (!a) continue;
+    const h = a.header;
+    if (z < h.minZoom || z > h.maxZoom) continue;
+    if (tb.east < h.minLon || tb.west > h.maxLon || tb.north < h.minLat || tb.south > h.maxLat) continue;
+    const e = await rawEntry(a, z, x, y);
+    if (e) return { a, e };
+  }
+  return null;
+}
+
+/** Exact number of tiles with data and their bytes (as the app will store them) for tile ranges. */
+async function measure(mainFile, areasDir, ranges) {
+  let tiles = 0;
+  let bytes = 0;
+  for (const { z, x0, x1, y0, y1 } of ranges) {
+    for (let x = x0; x <= x1; x += 1) {
+      for (let y = y0; y <= y1; y += 1) {
+        const hit = await locate(mainFile, areasDir, z, x, y);
+        if (hit) {
+          tiles += 1;
+          bytes += hit.e.length;
+        }
+      }
+    }
+  }
+  return { tiles, bytes };
+}
+
+/**
+ * Tiles of one rectangle (z, x0..x1, y0..y1) as one binary bundle:
+ *   "IMTB" | u8 version (1) | then per tile with data: u8 z | u32 x | u32 y | u32 length | gzip bytes
+ * (big-endian). Tiles without data are left out.
+ */
+async function bundle(mainFile, areasDir, { z, x0, x1, y0, y1 }) {
+  const parts = [Buffer.from([73, 77, 84, 66, 1])];
+  let tiles = 0;
+  for (let x = x0; x <= x1; x += 1) {
+    for (let y = y0; y <= y1; y += 1) {
+      const hit = await locate(mainFile, areasDir, z, x, y);
+      if (!hit) continue;
+      const { data } = await hit.a.pm.source.getBytes(hit.e.offset, hit.e.length);
+      let body = Buffer.from(data);
+      if (hit.a.header.tileCompression !== Compression.Gzip) {
+        // archives stored without compression (or another one): send gzip like the rest
+        const plain = hit.a.header.tileCompression === Compression.None ? body : Buffer.from((await hit.a.pm.getZxy(z, x, y)).data);
+        body = zlib.gzipSync(plain, { level: 6 });
+      }
+      const head = Buffer.alloc(13);
+      head.writeUInt8(z, 0);
+      head.writeUInt32BE(x, 1);
+      head.writeUInt32BE(y, 5);
+      head.writeUInt32BE(body.length, 9);
+      parts.push(head, body);
+      tiles += 1;
+    }
+  }
+  return { buffer: Buffer.concat(parts), tiles };
+}
+
+module.exports = { getInfo, getTile, closeArchive, measure, bundle };

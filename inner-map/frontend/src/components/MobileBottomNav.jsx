@@ -1,0 +1,91 @@
+// Phone bottom bar ("expanding tab" style: icons, the active tab grows into a pill with its name)
+// plus its "More" sheet. Used by the app layout and by the Earth screen, so both look the same.
+// Hidden on desktop by CSS (global.css shows .bottom-nav only on phones).
+import { useEffect, useState } from 'react';
+import { NavLink, useNavigate, useLocation as useRouterLocation } from 'react-router-dom';
+import { useAuth } from '../hooks/AuthContext';
+import { useConnectivity } from '../hooks/ConnectivityContext';
+import { useMapProvider } from '../hooks/ProviderContext';
+import { currentTheme, setTheme } from '../theme';
+import { MOBILE, NAV, SECONDARY, STATUS_TEXT } from '../layouts/navItems';
+import Icon from './Icon';
+
+export default function MobileBottomNav({ className = '' }) {
+  const { user, logout } = useAuth();
+  const { status } = useConnectivity();
+  const { provider } = useMapProvider();
+  const navigate = useNavigate();
+  const { pathname } = useRouterLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [theme, setThemeState] = useState(currentTheme);
+
+  useEffect(() => setMoreOpen(false), [pathname]);
+
+  const offline = status === 'offline';
+  const visible = (item) => !(item.online && offline) && !(item.onlyWhenOpen && pathname !== item.to);
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    setThemeState(next);
+  };
+
+  return (
+    <>
+      <nav className={`bottom-nav ${className}`} aria-label="Main">
+        {MOBILE.filter(visible).map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            // the 2D map is the offline map: its tab is Offline. While More is open, only More is lit.
+            className={({ isActive }) => `bottom-item ${!moreOpen && (isActive || (item.to === '/my-maps' && pathname === '/map')) ? 'active' : ''}`}
+          >
+            <Icon name={item.icon} size={20} />
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+        <button type="button" className={`bottom-item ${moreOpen ? 'active' : ''}`} onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}>
+          <Icon name="menu" size={20} />
+          <span>More</span>
+        </button>
+      </nav>
+
+      {moreOpen && (
+        <>
+          <div className="sheet-backdrop" onClick={() => setMoreOpen(false)} aria-hidden="true" />
+          <div className="more-sheet" role="dialog" aria-label="More">
+            <span className="sheet-handle" aria-hidden="true" />
+            {[...NAV.filter((n) => !MOBILE.some((m) => m.to === n.to)), ...SECONDARY].filter(visible).map((item) => (
+              <NavLink key={item.label} to={item.to} state={item.state} className="nav-item">
+                <Icon name={item.icon} size={18} />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+            <div className="sheet-status">
+              <span className={`status-pill conn-${status}`}>
+                <span className="dot" /> {STATUS_TEXT[status]}
+              </span>
+              <span className="muted small">Map: {provider.label}</span>
+              <button type="button" className="icon-btn theme-toggle" onClick={toggleTheme} aria-label="Switch appearance">
+                <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+              </button>
+            </div>
+            {user && (
+              <button
+                type="button"
+                className="nav-item"
+                onClick={() => {
+                  logout();
+                  navigate('/login');
+                }}
+              >
+                <Icon name="logout" size={18} />
+                <span>Log out ({user.name})</span>
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+}

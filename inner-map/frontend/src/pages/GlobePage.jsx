@@ -71,6 +71,7 @@ import { fillFeatures, fillPlaces, fillRegions, createUserEntities, updateUserEn
 import { getGlobeOfflineStatus, makeGlobeAvailableOffline, removeGlobeOffline } from '../globe/globeOffline';
 import SearchBox from '../components/SearchBox';
 import EarthExplore from '../components/EarthExplore';
+import MobileBottomNav from '../components/MobileBottomNav';
 import NavigationView from '../components/NavigationView';
 import { OfflineModeToggle } from '../components/ConnectionNotice';
 import { splashState, MIN_SHOW_MS } from '../components/splashState';
@@ -1641,7 +1642,13 @@ export default function GlobePage() {
   const cachingPct = caching?.total ? Math.round((caching.done / caching.total) * 100) : null;
 
   return (
-    <div className={`earth ${nav ? 'is-navigating' : ''} ${creditsOpen ? 'credits-open' : ''}`} ref={pageRef}>
+    <div className={`earth ${nav ? 'is-navigating' : ''} ${creditsOpen ? 'credits-open' : ''} ${user && !nav ? 'with-bottom-nav' : ''}`} ref={pageRef}>
+      {/* phones: the same bottom bar as the rest of the app (hidden while navigating and on desktop) */}
+      {user && !nav && (
+        <div className="earth-nav-band">
+          <MobileBottomNav className="on-earth" />
+        </div>
+      )}
       <header className="earth-header">
         <div className="earth-menubar">
           <Link to="/" className="earth-logo" aria-label="InnerMap Earth">

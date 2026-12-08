@@ -2081,3 +2081,27 @@ input[type='checkbox'].earth-set-switch:checked::after {
     bottom: calc(12px + env(safe-area-inset-bottom));
   }
 }
+
+/* ---------- phones: the app's bottom bar on the Earth screen ---------- */
+.earth-nav-band {
+  display: none;
+}
+@media (max-width: 820px) {
+  /* the globe ends above the bar; the bar sits on a dark band so it matches space */
+  .earth.with-bottom-nav {
+    bottom: var(--bottom-nav-h);
+  }
+  .earth-nav-band {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--bottom-nav-h);
+    z-index: 1300;
+    background: #05070d;
+  }
+  .earth-nav-band .bottom-nav {
+    display: flex;
+  }
+}

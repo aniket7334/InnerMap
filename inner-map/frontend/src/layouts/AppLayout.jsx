@@ -49,41 +49,9 @@ function ToolbarGps() {
 import { formatBytes, getStorageEstimate } from '../offline/storage';
 import { downloadProgress } from '../offline/downloadProgress';
 
-// Sidebar groups. "Route planner" opens the Directions panel on the map.
-const WORKSPACE = [
-  // Map explorer and Route planner are not listed: directions live on the Earth, and offline maps
-  // open (on /map) from Offline maps. Download area opens from the Earth's "Download map" button
-  // and is listed only while it is open - always below Earth, which stays the top item.
-  { to: '/', label: 'Earth', icon: 'globe', end: true },
-  { to: '/download', label: 'Download area', icon: 'download', onlyWhenOpen: true },
-];
-const LIBRARY = [
-  { to: '/saved', label: 'Saved places', icon: 'pin' },
-  { to: '/my-maps', label: 'Offline maps', icon: 'layers' },
-  { to: '/dashboard', label: 'Overview', icon: 'dashboard' },
-  { to: '/profile', label: 'Account & history', icon: 'history' },
-];
-const NAV = [...WORKSPACE.filter((n) => !n.route), ...LIBRARY];
-const SECONDARY = [{ to: '/settings', label: 'Settings', icon: 'settings' }];
-const PAGE_TITLE = {
-  '/map': ['Your library', 'Offline map'],
-  '/download': ['Workspace', 'Download area'],
-  '/saved': ['Your library', 'Saved places'],
-  '/my-maps': ['Your library', 'Offline maps'],
-  '/dashboard': ['Your library', 'Overview'],
-  '/profile': ['Your library', 'Account & history'],
-  '/settings': ['Account', 'Settings'],
-  '/layers': ['Your library', 'Layers'],
-};
-// Bottom navigation on phones: the four most used places plus "More".
-// (The Layers & KML page is no longer in the navigation; its data and the /layers address remain.)
-const MOBILE = [
-  { to: '/', label: 'Earth', icon: 'globe', end: true },
-  { to: '/saved', label: 'Places', icon: 'pin' },
-  { to: '/my-maps', label: 'Offline', icon: 'layers' },
-];
+import { WORKSPACE, LIBRARY, NAV, SECONDARY, PAGE_TITLE, MOBILE } from './navItems';
+import MobileBottomNav from '../components/MobileBottomNav';
 
-const STATUS_TEXT = { online: 'Online', limited: 'Server unreachable', offline: 'Offline' };
 const REGION_STATUS = {
   completed: 'Ready',
   partial: 'Partial',
@@ -103,7 +71,6 @@ export default function AppLayout() {
   useFeatureLayers(user.id, { withServerRefresh: true });
   const navigate = useNavigate();
   const routerLocation = useRouterLocation();
-  const [moreOpen, setMoreOpen] = useState(false);
   const [storage, setStorage] = useState(null);
   // Collapsed sidebar = a slim icon rail, giving the map more room (remembered per browser).
   const [collapsed, setCollapsed] = useState(() => {
@@ -123,7 +90,6 @@ export default function AppLayout() {
       return !c;
     });
 
-  useEffect(() => setMoreOpen(false), [routerLocation.pathname]);
   // Fetch (and let the service worker cache) the offline routing engine while online.
   useEffect(() => {
     if (navigator.onLine) warmUpRouting();
@@ -315,51 +281,7 @@ export default function AppLayout() {
         <Outlet />
       </main>
 
-      <nav className="bottom-nav" aria-label="Main">
-        {MOBILE.filter(visible).map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `bottom-item ${isActive ? 'active' : ''}`}>
-            <Icon name={item.icon} size={20} />
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
-        <button
-          type="button"
-          className={`bottom-item ${moreOpen ? 'active' : ''}`}
-          onClick={() => setMoreOpen((o) => !o)}
-          aria-expanded={moreOpen}
-        >
-          <Icon name="menu" size={20} />
-          <span>More</span>
-        </button>
-      </nav>
-
-      {moreOpen && (
-        <>
-          <div className="sheet-backdrop" onClick={() => setMoreOpen(false)} aria-hidden="true" />
-          <div className="more-sheet" role="dialog" aria-label="More">
-            <span className="sheet-handle" aria-hidden="true" />
-            {[...NAV.filter((n) => !MOBILE.some((m) => m.to === n.to)), ...SECONDARY].filter(visible).map((item) => (
-              <NavLink key={item.label} to={item.to} state={item.state} className="nav-item">
-                <Icon name={item.icon} size={18} />
-                <span>{item.label}</span>
-              </NavLink>
-            ))}
-            <div className="sheet-status">
-              <span className={`status-pill conn-${status}`}>
-                <span className="dot" /> {STATUS_TEXT[status]}
-              </span>
-              <span className="muted small">Map: {provider.label}</span>
-              <button type="button" className="icon-btn theme-toggle" onClick={toggleTheme} aria-label="Switch appearance">
-                <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
-              </button>
-            </div>
-            <button type="button" className="nav-item" onClick={handleLogout}>
-              <Icon name="logout" size={18} />
-              <span>Log out ({user.name})</span>
-            </button>
-          </div>
-        </>
-      )}
+      <MobileBottomNav />
     </div>
   );
 }

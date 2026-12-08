@@ -1490,3 +1490,24 @@
   outline: 3px solid rgba(26, 115, 232, 0.4);
   outline-offset: 2px;
 }
+@media (max-width: 820px), (max-height: 500px) {
+  /* route bar: Start straight away, like a phone navigation app */
+  .earth-route-bar .earth-route-start {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.8);
+  }
+  .earth-route-bar {
+    gap: 8px;
+  }
+}
+@media (max-width: 820px), (max-height: 500px) {
+  /* phones: with a route, its card (time + Start navigation) comes first in Details; the route
+     form follows below */
+  .earth-explore.has-route .ex-route {
+    order: -1;
+  }
+}

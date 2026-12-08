@@ -240,6 +240,7 @@ export default function GlobePage() {
   const viewerRef = useRef(null);
   // false on phone graphics chips that draw the ground atmosphere black (see the viewer set-up)
   const groundHazeOk = useRef(true);
+  const [creditsOpen, setCreditsOpen] = useState(false); // phones: map credits shown on tap
   const sourcesRef = useRef({});
   const userEntitiesRef = useRef(null);
   const baseLayerRef = useRef(null);
@@ -1640,7 +1641,7 @@ export default function GlobePage() {
   const cachingPct = caching?.total ? Math.round((caching.done / caching.total) * 100) : null;
 
   return (
-    <div className={`earth ${nav ? 'is-navigating' : ''}`} ref={pageRef}>
+    <div className={`earth ${nav ? 'is-navigating' : ''} ${creditsOpen ? 'credits-open' : ''}`} ref={pageRef}>
       <header className="earth-header">
         <div className="earth-menubar">
           <Link to="/" className="earth-logo" aria-label="InnerMap Earth">
@@ -1834,6 +1835,11 @@ export default function GlobePage() {
           <button type="button" onClick={() => setExploreOpen(true)}>
             Details
           </button>
+          {exploreRoute.geometry?.length > 1 && (
+            <button type="button" className="earth-route-start" onClick={() => startNavigation(exploreRoute, { label: exploreRoute.toLabel })}>
+              <Icon name="navigation" size={16} /> Start
+            </button>
+          )}
         </div>
       )}
       <button type="button" className="earth-explore-fab" onClick={() => setExploreOpen(true)} aria-label="Explore: weather, nearby places, directions">
@@ -1847,6 +1853,17 @@ export default function GlobePage() {
       )}
 
       {/* bottom-left: map style */}
+      {/* phones: the imagery / place-name credits fold into this (i) button (licences need them) */}
+      <button
+        type="button"
+        className={`earth-credit-toggle ${creditsOpen ? 'on' : ''}`}
+        onClick={() => setCreditsOpen((o) => !o)}
+        aria-expanded={creditsOpen}
+        aria-label="Map data credits"
+        title="Map data credits"
+      >
+        i
+      </button>
       <div className="earth-style">
         <button type="button" className={`earth-style-thumb view-${viewStyle === 'map' ? 'default' : 'satellite'}`} onClick={() => setStyleOpen((o) => !o)} aria-expanded={styleOpen} title="Map settings" aria-label="Map settings" data-settings-toggle="">
           <span className="view-swatch" />

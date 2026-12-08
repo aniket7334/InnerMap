@@ -321,6 +321,24 @@ export default function MapView({
     });
     if (interactive) L.control.zoom({ position: 'topright' }).addTo(map);
     L.control.scale({ position: 'bottomright', imperial: false }).addTo(map);
+    // Map credits (Leaflet, OpenStreetMap contributors, Protomaps): on phones they take a whole
+    // line, so they fold into a small (i) button that shows them on tap. The OpenStreetMap licence
+    // asks for this credit, so it stays one tap away instead of being removed.
+    const info = L.control({ position: 'bottomright' });
+    info.onAdd = () => {
+      const btn = L.DomUtil.create('button', 'map-credit-toggle');
+      btn.type = 'button';
+      btn.title = 'Map data credits';
+      btn.setAttribute('aria-label', 'Map data credits');
+      btn.textContent = 'i';
+      L.DomEvent.disableClickPropagation(btn);
+      L.DomEvent.on(btn, 'click', () => {
+        const open = map.getContainer().classList.toggle('credits-open');
+        btn.setAttribute('aria-expanded', String(open));
+      });
+      return btn;
+    };
+    info.addTo(map);
 
     layersRef.current = {
       features: L.layerGroup().addTo(map),

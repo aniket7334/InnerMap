@@ -2036,3 +2036,48 @@ input[type='checkbox'].earth-set-switch:checked::after {
     transition: none;
   }
 }
+
+/* ---------- phones: map credits folded into an (i) button (GlobePage) ---------- */
+.earth-credit-toggle {
+  display: none;
+}
+@media (max-width: 820px) {
+  .earth:not(.credits-open) .cesium-viewer-bottom {
+    display: none;
+  }
+  .earth-credit-toggle {
+    position: absolute;
+    z-index: 16;
+    left: 74px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    color: #374151;
+    font: italic 600 13px/1 Georgia, 'Times New Roman', serif;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+  }
+  .earth-credit-toggle.on {
+    background: #2563eb;
+    color: #fff;
+  }
+  .earth.credits-open .earth-credit-toggle {
+    bottom: calc(40px + env(safe-area-inset-bottom));
+  }
+  .earth.is-navigating .earth-credit-toggle {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  /* credits folded: the map-style thumbnail and the camera buttons move down into the free space */
+  .earth:not(.credits-open) .earth-style,
+  .earth:not(.credits-open) .earth-controls {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}

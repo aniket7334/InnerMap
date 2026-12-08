@@ -528,3 +528,11 @@
   background: color-mix(in srgb, #dc2626 14%, transparent);
   color: #dc2626;
 }
+
+/* phones: once a route is found, its card (time + Start navigation) comes first; the route form
+   is below it - scroll down to change the start, destination or travel mode */
+@media (max-width: 820px) {
+  .route-panel.rp.has-route .rp-result {
+    order: -1;
+  }
+}

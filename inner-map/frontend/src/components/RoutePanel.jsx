@@ -281,6 +281,19 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
   const [profile, setProfile] = useState('car');
   const [preference, setPreference] = useState('auto');
   const [route, setRoute] = useState(null);
+  // a new route: scroll the panel so the result (time + Start navigation) comes first - on a
+  // phone the route form above it otherwise fills the screen
+  const resultRef = useRef(null);
+  useEffect(() => {
+    if (!route) return undefined;
+    const t = setTimeout(() => {
+      const card = resultRef.current;
+      let box = card?.parentElement;
+      while (box && box !== document.body && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+      if (card && box && box !== document.body) box.scrollTo({ top: box.scrollTop + card.getBoundingClientRect().top - box.getBoundingClientRect().top - 8, behavior: 'smooth' });
+    }, 80);
+    return () => clearTimeout(t);
+  }, [route]);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [coverage, setCoverage] = useState([]);
@@ -435,7 +448,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
   const arrive = route ? new Date((route.calculatedAt || Date.now()) + route.duration * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
 
   return (
-    <div className={`route-panel rp ${collapsed ? 'collapsed' : ''}`} role="dialog" aria-label="Directions">
+    <div className={`route-panel rp ${collapsed ? 'collapsed' : ''} ${route ? 'has-route' : ''}`} role="dialog" aria-label="Directions">
       {/* ---------------- route card: where from, where to, how */}
       <section className="rp-card rp-plan">
         <div className="rp-head">
@@ -657,7 +670,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
 
       {/* ---------------- result card */}
       {!collapsed && route && (
-        <section className="rp-card rp-result">
+        <section className="rp-card rp-result" ref={resultRef}>
           <div className="rp-result-top">
             <span className="rp-mode-icon">
               <Icon name={mode.icon} size={22} />

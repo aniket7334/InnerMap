@@ -151,6 +151,18 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
   const [end, setEnd] = useState(null);
   const [profile, setProfile] = useState('car');
   const [route, setRoute] = useState(null);
+  // a new route: scroll the panel so the route card (time + Start navigation) is at the top
+  const routeCardRef = useRef(null);
+  useEffect(() => {
+    if (!route?.calculatedAt) return;
+    const t = setTimeout(() => {
+      const card = routeCardRef.current;
+      let box = card?.parentElement;
+      while (box && box !== document.body && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+      if (card && box && box !== document.body) box.scrollTo({ top: box.scrollTop + card.getBoundingClientRect().top - box.getBoundingClientRect().top - 8, behavior: 'smooth' });
+    }, 80);
+    return () => clearTimeout(t);
+  }, [route?.calculatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const [routeErr, setRouteErr] = useState(null);
   const [busy, setBusy] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
@@ -233,7 +245,7 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
       // online when there is internet, otherwise (or when it does not work) the road data of the
       // downloaded maps - the result says which one it is
       const r = await calculateRoute({ userId: uid, profile: prof, from, to, preference: 'auto' });
-      const full = { ...r, profile: prof, calculatedAt: Date.now(), from, to };
+      const full = { ...r, profile: prof, calculatedAt: Date.now(), from, to, toLabel: dest?.label || null };
       setRoute(full);
       setStepsOpen(false);
       setAlts([]);
@@ -332,7 +344,7 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
   const cats = moreCats ? MORE_CATEGORIES : AREA_CATEGORIES;
 
   return (
-    <div className="earth-explore" aria-label="Explore">
+    <div className={`earth-explore ${route && mode === 'directions' ? 'has-route' : ''}`} aria-label="Explore">
       {mode === 'explore' ? (
         <>
           {/* ---------- search card */}
@@ -638,7 +650,7 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
           )}
 
           {route && (
-            <section className="ex-card ex-route">
+            <section className="ex-card ex-route" ref={routeCardRef}>
               <div className="rp-result-top">
                 <span className="rp-mode-icon">
                   <Icon name={modeInfo.icon} size={22} />
@@ -654,6 +666,12 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                 <span className="rp-marker rp-marker-end" aria-hidden="true" />
                 <span>{end?.label || 'Destination'}</span>
               </div>
+              {/* first thing after the summary: on phones it is in view without scrolling */}
+              {onStartNavigation && route.geometry?.length > 1 && (
+                <button type="button" className="ex-start-nav" onClick={() => onStartNavigation(route, end)}>
+                  <Icon name="navigation" size={18} /> Start navigation
+                </button>
+              )}
               <p className="ex-note">
                 {route.mode === 'online' ? 'Online' : 'Offline'} · {route.providerLabel}
                 {route.fellBack && ' (the internet is not working)'}
@@ -722,11 +740,6 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                     </div>
                   )}
                 </div>
-              )}
-              {onStartNavigation && route.geometry?.length > 1 && (
-                <button type="button" className="ex-start-nav" onClick={() => onStartNavigation(route, end)}>
-                  <Icon name="navigation" size={18} /> Start navigation
-                </button>
               )}
               <div className="ex-place-actions">
                 <button type="button" className="ex-pill" onClick={() => onOpenMap(route, end)}>

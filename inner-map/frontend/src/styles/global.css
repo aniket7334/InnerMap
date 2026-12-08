@@ -5318,3 +5318,43 @@ html.no-scroll body {
 .place-field {
   scroll-margin-top: 10px;
 }
+
+/* ---- Map credits on phones: folded into a small (i) button (maps/MapView.jsx) ---------------- */
+.map-credit-toggle {
+  display: none;
+}
+@media (max-width: 820px) {
+  .leaflet-container:not(.credits-open) .leaflet-control-attribution {
+    display: none;
+  }
+  .leaflet-container.credits-open .leaflet-control-attribution {
+    max-width: calc(100vw - 70px);
+    font-size: 10px;
+    border-radius: 8px 0 0 8px;
+    padding: 2px 6px;
+  }
+  .map-credit-toggle {
+    position: absolute;
+    right: 118px; /* left of the scale bar, clear of the download button above it */
+    bottom: 2px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin: 0 6px 4px 0 !important;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    color: #4b5563;
+    font: 600 12px/1 Georgia, 'Times New Roman', serif;
+    font-style: italic;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+  }
+  .leaflet-container.credits-open .map-credit-toggle {
+    background: #2563eb;
+    color: #fff;
+    bottom: 52px; /* above the credits text it opened */
+  }
+}

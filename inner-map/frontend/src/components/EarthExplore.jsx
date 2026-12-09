@@ -130,7 +130,7 @@ function CatIcon({ item, size }) {
   return <Icon name={item.icon} size={size} />;
 }
 
-export default function EarthExplore({ uid, online, worldNames, center, getViewBox, onFly, results, onResults, selected, onSelect, onRoute, onNeedAccount, onOpenMap, onStartNavigation, onOpenPhoto }) {
+export default function EarthExplore({ uid, online, worldNames, center, getViewBox, onFly, results, onResults, selected, onSelect, onRoute, onNeedAccount, onOpenMap, onStartNavigation, onOpenPhoto, directionsFirst }) {
   const { position, locateOnce } = useLocation();
   const { locations, add: addSaved } = useSavedLocations(uid);
   // downloaded maps with a search index: place names for the route fields without internet
@@ -142,6 +142,13 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
   const [ways, setWays] = useState(null); // { kind, loading, from, to, error } - train / bus / flight
   const routeSeq = useRef(0);
   const [mode, setMode] = useState('explore'); // explore | directions
+  // opened from the phone's centre Explore button: Directions on top, then Weather and Search this area
+  const [dirFirst, setDirFirst] = useState(false);
+  useEffect(() => {
+    if (!directionsFirst) return;
+    setMode('directions');
+    setDirFirst(true);
+  }, [directionsFirst]);
   const [areaOpen, setAreaOpen] = useState(true);
   const [moreCats, setMoreCats] = useState(false);
   const [area, setArea] = useState(null); // { cat, loading, error }
@@ -330,6 +337,7 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
     setAlts([]);
     setWays(null);
     setMode('explore');
+    setDirFirst(false);
     setRoute(null);
     setRouteErr(null);
     onRoute(null);
@@ -343,71 +351,9 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
   const arrive = route ? new Date(route.calculatedAt + route.duration * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
   const cats = moreCats ? MORE_CATEGORIES : AREA_CATEGORIES;
 
-  return (
-    <div className={`earth-explore ${route && mode === 'directions' ? 'has-route' : ''}`} aria-label="Explore">
-      {mode === 'explore' ? (
-        <>
-          {/* ---------- search card */}
-          <section className="ex-card ex-search">
-            <div className="ex-search-row">
-              <div className="ex-search-box">
-                <SearchBox variant="earth" searchButton autoPick placeholder="Search any city or place" onSelect={(row) => (pickSearch(row), setPlace(row?.lat != null ? row : null), onFly(row))} />
-              </div>
-              <button type="button" className="ex-dir-btn" onClick={() => setMode('directions')} title="Directions" aria-label="Directions">
-                <Icon name="navigation" size={18} />
-              </button>
-            </div>
-            {recent.length > 0 && (
-              <ul className="ex-recent">
-                {recent.map((r) => (
-                  <li key={r.name}>
-                    <button type="button" onClick={() => onFly({ lat: r.lat, lng: r.lng, zoom: 15, name: r.name })}>
-                      <Icon name="clock" size={18} className="ex-muted" />
-                      <span className="ex-recent-text">
-                        <strong>{r.name}</strong>
-                        {r.sub && <small>{r.sub}</small>}
-                      </span>
-                      <Icon name="arrowRight" size={16} className="ex-muted" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* ---------- the searched place */}
-          {place && (
-            <EarthPlaceCard
-              row={place}
-              online={online}
-              uid={uid}
-              onClose={() => setPlace(null)}
-              onDirections={(p) => {
-                setPlace(null);
-                directionsTo(p);
-              }}
-              onSave={async (p) => {
-                if (!uid) {
-                  onNeedAccount();
-                  return false;
-                }
-                await addSaved({ name: p.name.slice(0, 100), latitude: p.lat, longitude: p.lng });
-                return true;
-              }}
-              onNearby={(p) => {
-                setPlace(null);
-                setArea(null);
-                setAreaOpen(true);
-                onFly({ lat: p.lat, lng: p.lng, zoom: 14 });
-              }}
-              onOpenPhoto={onOpenPhoto}
-            />
-          )}
-
-          {/* ---------- weather */}
-          {!place && <Weather online={online} center={center} worldNames={worldNames} />}
-
-          {/* ---------- search this area */}
+  // ---------- search this area (also under Directions when opened from the centre button)
+  const areaSection = (
+    <>
           <section className={`ex-card ex-area ${place ? 'ex-hidden' : ''}`} aria-label="Search this area">
             {!area ? (
               <>
@@ -499,6 +445,74 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
               </>
             )}
           </section>
+    </>
+  );
+
+  return (
+    <div className={`earth-explore ${route && mode === 'directions' ? 'has-route' : ''}`} aria-label="Explore">
+      {mode === 'explore' ? (
+        <>
+          {/* ---------- search card */}
+          <section className="ex-card ex-search">
+            <div className="ex-search-row">
+              <div className="ex-search-box">
+                <SearchBox variant="earth" searchButton autoPick placeholder="Search any city or place" onSelect={(row) => (pickSearch(row), setPlace(row?.lat != null ? row : null), onFly(row))} />
+              </div>
+              <button type="button" className="ex-dir-btn" onClick={() => setMode('directions')} title="Directions" aria-label="Directions">
+                <Icon name="navigation" size={18} />
+              </button>
+            </div>
+            {recent.length > 0 && (
+              <ul className="ex-recent">
+                {recent.map((r) => (
+                  <li key={r.name}>
+                    <button type="button" onClick={() => onFly({ lat: r.lat, lng: r.lng, zoom: 15, name: r.name })}>
+                      <Icon name="clock" size={18} className="ex-muted" />
+                      <span className="ex-recent-text">
+                        <strong>{r.name}</strong>
+                        {r.sub && <small>{r.sub}</small>}
+                      </span>
+                      <Icon name="arrowRight" size={16} className="ex-muted" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* ---------- the searched place */}
+          {place && (
+            <EarthPlaceCard
+              row={place}
+              online={online}
+              uid={uid}
+              onClose={() => setPlace(null)}
+              onDirections={(p) => {
+                setPlace(null);
+                directionsTo(p);
+              }}
+              onSave={async (p) => {
+                if (!uid) {
+                  onNeedAccount();
+                  return false;
+                }
+                await addSaved({ name: p.name.slice(0, 100), latitude: p.lat, longitude: p.lng });
+                return true;
+              }}
+              onNearby={(p) => {
+                setPlace(null);
+                setArea(null);
+                setAreaOpen(true);
+                onFly({ lat: p.lat, lng: p.lng, zoom: 14 });
+              }}
+              onOpenPhoto={onOpenPhoto}
+            />
+          )}
+
+          {/* ---------- weather */}
+          {!place && <Weather online={online} center={center} worldNames={worldNames} />}
+
+          {areaSection}
         </>
       ) : (
         <>
@@ -516,7 +530,7 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                 <div className="rp-fields">
                   <div className="rp-line" aria-hidden="true" />
                   <PlaceField label="Start" marker="start" value={start} onChange={(v) => (setStart(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} offlineRegionIds={indexedIds} />
-                  <PlaceField label="Destination" marker="end" value={end} onChange={(v) => (setEnd(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} autoFocus={!end} offlineRegionIds={indexedIds} />
+                  <PlaceField label="Destination" marker="end" value={end} onChange={(v) => (setEnd(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} autoFocus={!end && !dirFirst} offlineRegionIds={indexedIds} />
                   <button
                     type="button"
                     className="rp-swap"
@@ -562,7 +576,14 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
             )}
           </section>
 
-          {!route && !busy && (
+          {dirFirst && !route && !busy && (
+            <>
+              <Weather online={online} center={center} worldNames={worldNames} />
+              {areaSection}
+            </>
+          )}
+
+          {!dirFirst && !route && !busy && (
             <section className="ex-card ex-area ex-dir-explore">
               {dirNearby ? (
                 <>

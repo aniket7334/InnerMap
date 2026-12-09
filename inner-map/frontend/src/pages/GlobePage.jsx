@@ -464,7 +464,11 @@ export default function GlobePage() {
       const canvas = scene.canvas;
       const ray = c.getPickRay(new Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2));
       const hit = ray ? scene.globe.pick(ray, scene) : undefined;
-      const carto = hit ? Cartographic.fromCartesian(hit) : null;
+      let carto = hit ? Cartographic.fromCartesian(hit) : null;
+      // the globe's tiles may not be loaded yet (phones: the first camera move comes before them), and
+      // the camera then stays still, so nothing would ask again: looking down, the point under the
+      // camera is the centre (weather, photos, placemark need it). Tilted towards the sky: stays null.
+      if (!carto && c.pitch < CesiumMath.toRadians(-60)) carto = c.positionCartographic;
       setCamera({
         lat: carto ? CesiumMath.toDegrees(carto.latitude) : null,
         lng: carto ? CesiumMath.toDegrees(carto.longitude) : null,
@@ -1239,9 +1243,13 @@ export default function GlobePage() {
   const [exploreSelected, setExploreSelected] = useState(null);
   const [exploreRoute, setExploreRoute] = useState(null);
   const [exploreOpen, setExploreOpen] = useState(false); // phones: the panel is a sheet opened on demand
+  const [exploreDirections, setExploreDirections] = useState(0); // centre button: open with Directions first
   // the phone bottom bar's centre button (online): open the Explore sheet
   useEffect(() => {
-    if (routerLocation.state?.openExplore) setExploreOpen(true);
+    if (routerLocation.state?.openExplore) {
+      setExploreOpen(true);
+      setExploreDirections(routerLocation.state.openExplore);
+    }
   }, [routerLocation.key]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The area in view (for "Search this area"), or null when too far out to mean a place. */
   const getViewBox = () => {
@@ -1819,6 +1827,7 @@ export default function GlobePage() {
           onOpenMap={openRouteInMap}
           onStartNavigation={startNavigation}
           onOpenPhoto={(p) => setViewing(p)}
+          directionsFirst={exploreDirections}
         />
       </div>
       {nav && (

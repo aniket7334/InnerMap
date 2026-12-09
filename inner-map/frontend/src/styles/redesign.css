@@ -1726,11 +1726,16 @@ a {
     color: #4338ca;
     background:
       linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(124, 58, 237, 0.12)) padding-box,
+      linear-gradient(#fff, #fff) padding-box,
       linear-gradient(135deg, #2563eb, #7c3aed) border-box;
     border: 1.5px solid transparent;
   }
   :root[data-theme="dark"] .rp-modes.rp-modes button.on {
     color: #c7d2fe;
+    background:
+      linear-gradient(135deg, rgba(96, 165, 250, 0.16), rgba(167, 139, 250, 0.18)) padding-box,
+      linear-gradient(#1e293b, #1e293b) padding-box,
+      linear-gradient(135deg, #3b82f6, #8b5cf6) border-box;
   }
 }
 

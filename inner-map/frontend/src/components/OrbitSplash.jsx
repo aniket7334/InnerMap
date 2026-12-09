@@ -155,7 +155,7 @@ export default function OrbitSplash({ onDone, onFail }) {
       <div className="orbit-splash-holder" ref={holderRef} />
       <div className="orbit-splash-overlay" ref={overlayRef}>
         <div className="orbit-splash-brand">
-          <img src="/icons/icon.svg" alt="" width="40" height="40" />
+          <img src="/icons/logo.svg" alt="" width="40" height="40" />
           <h1>InnerMap Earth</h1>
         </div>
         <div className="orbit-splash-bar">

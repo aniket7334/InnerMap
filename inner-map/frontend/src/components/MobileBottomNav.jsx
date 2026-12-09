@@ -7,7 +7,7 @@ import { useAuth } from '../hooks/AuthContext';
 import { useConnectivity } from '../hooks/ConnectivityContext';
 import { useMapProvider } from '../hooks/ProviderContext';
 import { currentTheme, setTheme } from '../theme';
-import { MOBILE, NAV, SECONDARY, STATUS_TEXT } from '../layouts/navItems';
+import { MOBILE, MORE_EXTRA, NAV, SECONDARY, STATUS_TEXT } from '../layouts/navItems';
 import Icon from './Icon';
 
 export default function MobileBottomNav({ className = '' }) {
@@ -90,6 +90,15 @@ export default function MobileBottomNav({ className = '' }) {
                 <Icon name={item.icon} size={18} />
                 <span>{item.label}</span>
               </NavLink>
+            ))}
+            {MORE_EXTRA.map((item) => (
+              <button key={item.label} type="button" className="nav-item" onClick={() => {
+                  setMoreOpen(false);
+                  navigate(item.to, { state: { ...item.state, at: Date.now() } });
+                }}>
+                <Icon name={item.icon} size={18} />
+                <span>{item.label}</span>
+              </button>
             ))}
             <div className="sheet-status">
               <span className={`status-pill conn-${status}`}>

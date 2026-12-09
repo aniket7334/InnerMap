@@ -15,6 +15,11 @@ export const LIBRARY = [
 ];
 export const NAV = [...WORKSPACE.filter((n) => !n.route), ...LIBRARY];
 export const SECONDARY = [{ to: '/settings', label: 'Settings', icon: 'settings' }];
+// phones: More sheet extras. They open Earth's Help (touch controls) and About (data sources) boxes.
+export const MORE_EXTRA = [
+  { label: 'Help', icon: 'help', to: '/', state: { openDialog: 'help' } },
+  { label: 'About', icon: 'info', to: '/', state: { openDialog: 'about' } },
+];
 export const PAGE_TITLE = {
   '/map': ['Your library', 'Offline map'],
   '/download': ['Workspace', 'Download area'],

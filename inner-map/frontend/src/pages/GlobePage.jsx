@@ -286,6 +286,7 @@ export default function GlobePage() {
   const [placeName, setPlaceName] = useState('');
   const [camera, setCamera] = useState({ lat: null, lng: null, height: null, heading: 0, pitch: -90 });
   const [mobileMenu, setMobileMenu] = useState(false);
+  const touchHelp = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
   // Photos layer: famous places with photos (Wikidata + Wikimedia Commons, online only).
   const [showPhotos, setShowPhotos] = useState(readPhotosSetting);
   const [photos, setPhotos] = useState([]);
@@ -1266,6 +1267,7 @@ export default function GlobePage() {
   const [exploreDirections, setExploreDirections] = useState(0); // centre button: open with Directions first
   // the phone bottom bar's centre button (online): open the Explore sheet
   useEffect(() => {
+    if (routerLocation.state?.openDialog) setDialog(routerLocation.state.openDialog);
     if (routerLocation.state?.openExplore) {
       setExploreOpen(true);
       setExploreDirections(routerLocation.state.openExplore);
@@ -2072,7 +2074,25 @@ export default function GlobePage() {
       {dialog === 'help' && (
         <div className="confirm-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setDialog(null)}>
           <div className="confirm-dialog earth-dialog" role="dialog" aria-labelledby="earth-help-title">
-            <h2 id="earth-help-title">Mouse and keyboard controls</h2>
+            <h2 id="earth-help-title">{touchHelp ? 'Touch controls' : 'Mouse and keyboard controls'}</h2>
+            {touchHelp ? (
+              <dl className="earth-keys">
+                <dt>Drag one finger</dt>
+                <dd>Spin the Earth / move the map</dd>
+                <dt>Pinch</dt>
+                <dd>Zoom in and out</dd>
+                <dt>Two fingers up / down</dt>
+                <dd>Tilt the view</dd>
+                <dt>Two fingers, turn</dt>
+                <dd>Rotate the view</dd>
+                <dt>Compass</dt>
+                <dd>Tap to turn north up</dd>
+                <dt>Explore (middle button)</dt>
+                <dd>Directions, weather and places nearby; offline it opens your downloaded maps</dd>
+                <dt>Offline tab</dt>
+                <dd>Your downloaded maps, routes and search without internet</dd>
+              </dl>
+            ) : (
             <dl className="earth-keys">
               <dt>Drag</dt>
               <dd>Spin the Earth / pan</dd>
@@ -2089,6 +2109,7 @@ export default function GlobePage() {
               <dt>3D</dt>
               <dd>Tilt the view, or look straight down again</dd>
             </dl>
+            )}
             <div className="confirm-actions">
               <button type="button" className="btn btn-primary" onClick={() => setDialog(null)}>
                 Close

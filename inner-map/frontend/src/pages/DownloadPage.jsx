@@ -300,7 +300,32 @@ export default function DownloadPage() {
     }
   };
 
+  // A map that is already on this device (same name, or nearly the same area with the same map):
+  // ask first instead of storing it twice.
+  const [duplicate, setDuplicate] = useState(null);
+  const findDuplicate = () => {
+    if (!target) return null;
+    const want = name.trim().toLowerCase();
+    const area = boundsAreaKm2(target);
+    return (
+      regions.find((r) => {
+        if (r.status === 'failed' || r.status === 'cancelled' || r.providerId !== provider.id || !r.bounds) return false;
+        if (want && (r.name || '').trim().toLowerCase() === want) return true;
+        const both = boundsIntersection(target, r.bounds);
+        if (!both) return false;
+        const shared = boundsAreaKm2(both);
+        return shared >= 0.9 * area && shared >= 0.9 * boundsAreaKm2(r.bounds);
+      }) || null
+    );
+  };
+  const onDownloadClick = () => {
+    const dup = findDuplicate();
+    if (dup) setDuplicate(dup);
+    else start();
+  };
+
   const start = async () => {
+    setDuplicate(null);
     setError(null);
     try {
       const region = await startDownload({
@@ -689,7 +714,7 @@ export default function DownloadPage() {
               <p className="muted tiny">You can keep using the app - the download continues in the background.</p>
             </div>
           ) : (
-            <button className="btn btn-primary btn-block" disabled={!canDownload} onClick={start}>
+            <button className="btn btn-primary btn-block" disabled={!canDownload} onClick={onDownloadClick}>
               <Icon name="download" /> Download for offline use
             </button>
           )}
@@ -706,6 +731,35 @@ export default function DownloadPage() {
           )}
         </section>
       </aside>
+
+      {duplicate && (
+        <div className="confirm-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setDuplicate(null)}>
+          <div className="confirm-dialog dl-dup-dialog" role="alertdialog" aria-labelledby="dl-dup-title">
+            <span className="dl-dup-icon" aria-hidden="true">
+              <Icon name="layers" size={24} />
+            </span>
+            <h2 id="dl-dup-title">Already downloaded</h2>
+            <p>
+              {(duplicate.name || '').trim().toLowerCase() === name.trim().toLowerCase()
+                ? <>A map named <strong>“{duplicate.name}”</strong> is already on this device</>
+                : <>This area is already on this device as <strong>“{duplicate.name}”</strong></>}
+              {duplicate.size ? ` (${formatBytes(duplicate.size)})` : ''}
+              {duplicate.status === 'downloading' ? ' and is downloading now.' : '.'} Download it again anyway?
+            </p>
+            <div className="confirm-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setDuplicate(null)}>
+                Cancel
+              </button>
+              <Link to="/my-maps" className="btn btn-ghost">
+                Open Offline maps
+              </Link>
+              <button type="button" className="btn btn-primary" onClick={start}>
+                Download again
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

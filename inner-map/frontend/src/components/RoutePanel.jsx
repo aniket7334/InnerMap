@@ -12,6 +12,7 @@ import { searchPlaces } from '../services/geocodeService';
 import { searchOffline, searchOnline } from '../search/placeSearch';
 import { formatCoord, formatDistance } from '../maps/geo';
 import Icon from './Icon';
+import MicButton from './MicButton';
 import '../styles/directions.css';
 
 const MODES = [
@@ -119,14 +120,14 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
     setOpen(false);
   };
 
-  const search = async () => {
-    if (!q || !online) return;
-    setResults({ q: text, items: [], loading: true, error: null });
+  const search = async (s = text) => {
+    if (!s.trim() || !online) return;
+    setResults({ q: s, items: [], loading: true, error: null });
     try {
-      const found = await searchPlaces(text);
-      setResults({ q: text, items: found, loading: false, error: found.length ? null : 'No places found' });
+      const found = await searchPlaces(s);
+      setResults({ q: s, items: found, loading: false, error: found.length ? null : 'No places found' });
     } catch (err) {
-      setResults({ q: text, items: [], loading: false, error: err.message });
+      setResults({ q: s, items: [], loading: false, error: err.message });
     }
   };
 
@@ -165,6 +166,19 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
             } else if (e.key === 'Escape') setOpen(false);
           }}
         />
+        {!text && (
+          // say the place: it goes into the field and is looked up (downloaded maps, and online)
+          <MicButton
+            className="pf-mic"
+            label={`Say the ${label.toLowerCase()}`}
+            size={15}
+            onResult={(said) => {
+              setText(said);
+              setOpen(true);
+              search(said);
+            }}
+          />
+        )}
         {text && (
           <button
             type="button"
@@ -247,7 +261,7 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
               </button>
             ))}
           {q && !coordOk && (
-            <button type="button" className="suggest-search" onClick={search} disabled={!online || results.loading}>
+            <button type="button" className="suggest-search" onClick={() => search()} disabled={!online || results.loading}>
               {!online
                 ? regionKey
                   ? text.trim() === value?.label

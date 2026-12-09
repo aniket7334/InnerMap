@@ -17,6 +17,8 @@ import { parseCoordinates, searchOffline, searchOnline, searchSaved, SEARCH_CATE
 import { categoryLabel } from '../search/categories';
 import { formatDistance } from '../maps/geo';
 import Icon from './Icon';
+import MicButton from './MicButton';
+import { voiceSupported } from '../voice/voiceInput';
 
 const RADII = [
   { value: 0, label: 'Any distance' },
@@ -296,6 +298,16 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
         <button type="button" className="search-clear" onClick={clear} aria-label="Clear search" title="Clear search">
           <Icon name="close" size={16} />
         </button>
+      ) : voiceSupported() ? (
+        // say a place: the words go into the search, and the results show as if typed
+        <MicButton
+          className="search-mic"
+          onResult={(said) => {
+            setQuery(said);
+            setOpen(true);
+            setActive(-1);
+          }}
+        />
       ) : (
         <kbd className="search-kbd" aria-hidden="true" title="Press / to search">
           /

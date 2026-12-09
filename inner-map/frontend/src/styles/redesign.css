@@ -2372,3 +2372,129 @@ a {
     display: none !important;
   }
 }
+
+/* "Already downloaded" pop-up */
+.dl-dup-dialog {
+  max-width: 380px;
+  border-radius: 22px;
+  text-align: center;
+}
+.dl-dup-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin: 2px auto 8px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.9);
+}
+.dl-dup-dialog h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+.dl-dup-dialog p {
+  margin: 0 0 16px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+.dl-dup-dialog .confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.dl-dup-dialog .confirm-actions .btn {
+  border-radius: 20px;
+}
+.dl-dup-dialog .confirm-actions .btn-primary {
+  border: 0;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+}
+
+/* ---------- Voice: mic buttons in the search bars and the Directions fields ---------- */
+.mic-wrap {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  z-index: 2;
+}
+.mic-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #4f46e5;
+  background: rgba(99, 102, 241, 0.1);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.mic-btn:active {
+  transform: scale(0.92);
+}
+.mic-btn.listening {
+  color: #fff;
+  background: linear-gradient(135deg, #ef4444, #db2777);
+  animation: mic-pulse 1.2s ease-out infinite;
+}
+@keyframes mic-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-btn.listening {
+    animation: none;
+  }
+}
+.mic-msg {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1500;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #1e1b4b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.6);
+  pointer-events: none;
+}
+:root[data-theme='dark'] .mic-btn {
+  color: #c7d2fe;
+  background: rgba(129, 140, 248, 0.18);
+}
+/* search bars: the mic sits where the "/" hint was (the clear X replaces it while typing) */
+.search .search-mic {
+  right: 7px;
+}
+.search.search-map .search-mic,
+.toolbar .search.search-bar .search-mic {
+  top: 24px;
+}
+:root .earth .search.search-earth .search-mic {
+  top: 24px;
+}
+/* Directions fields: a smaller mic at the right end of an empty field */
+.pf-mic {
+  right: 6px;
+}
+.pf-mic .mic-btn {
+  width: 30px;
+  height: 30px;
+}
+/* room for the mic at the right end of the search text */
+.search:has(.search-mic) input {
+  padding-right: 48px;
+}

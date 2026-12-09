@@ -40,6 +40,19 @@ export const splashState = {
   },
 };
 
+// The loading screen shows once per app start (or page refresh). Coming back to the Earth from
+// another tab opens it straight away, on the view it was left at.
+let seen = false;
+export const markSplashSeen = () => {
+  seen = true;
+};
+export const splashSeen = () => seen;
+let lastView = null;
+export const rememberEarthView = (v) => {
+  lastView = v;
+};
+export const lastEarthView = () => lastView;
+
 if (typeof window !== 'undefined') window.__innerMapSplash = splashState; // diagnostics in the browser console
 
 export function useSplashState() {

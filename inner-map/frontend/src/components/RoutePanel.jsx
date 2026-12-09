@@ -764,7 +764,6 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
               )}
             </>
           )}
-          <p className="rp-attr">{route.attribution}</p>
         </section>
       )}
     </div>

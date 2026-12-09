@@ -61,7 +61,6 @@ export function PhotoStrip({ photos, state, selectedId, onOpen, onRetry, onClose
               </button>
             </p>
           )}
-          <p className="earth-photos-credit">Places: Wikidata · Photos: Wikimedia Commons contributors (online only)</p>
         </>
       )}
     </section>
@@ -249,10 +248,9 @@ export default function PhotoGallery({ place, onClose, onFly }) {
           </div>
         )}
         <p className="earth-gallery-credit">
-          Photos by Wikimedia Commons contributors - open a photo to see its author and licence.
+          {/* each photo shows its author and licence when opened */}
           {data?.category && (
             <>
-              {' '}
               <a href={`https://commons.wikimedia.org/wiki/Category:${encodeURIComponent(data.category.replace(/ /g, '_'))}`} target="_blank" rel="noopener noreferrer">
                 More photos on Wikimedia Commons
               </a>

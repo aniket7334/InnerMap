@@ -113,11 +113,6 @@ function Weather({ online, center, worldNames }) {
               </div>
             </dl>
           )}
-          <p className="ex-credit-light">
-            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
-              Weather data by Open-Meteo.com
-            </a>
-          </p>
         </>
       )}
     </section>
@@ -441,7 +436,6 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                     </li>
                   ))}
                 </ol>
-                {results.length > 0 && <p className="ex-credit">Places © OpenStreetMap contributors</p>}
               </>
             )}
           </section>
@@ -790,7 +784,6 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                   )}
                 </>
               )}
-              <p className="rp-attr">{route.attribution}</p>
             </section>
           )}
         </>

@@ -34,7 +34,6 @@ export default function AuthShell({ children }) {
               </li>
             ))}
           </ul>
-          <p className="auth2-foot">Map data © OpenStreetMap contributors</p>
         </div>
       </aside>
       <section className="auth2-main">{children}</section>

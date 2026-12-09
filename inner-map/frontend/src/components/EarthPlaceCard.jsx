@@ -169,16 +169,6 @@ export default function EarthPlaceCard({ row, online, uid, onClose, onDirections
       )}
 
       {!online && <p className="ex-note">Photos, facts and weather need an internet connection.</p>}
-      <p className="ex-credit">
-        {[
-          'Place: © OpenStreetMap contributors',
-          wiki ? 'facts and photo: Wikipedia' : null,
-          sights?.length ? 'sights: Wikidata, Wikimedia Commons' : null,
-          weather ? 'weather: Open-Meteo' : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </p>
     </section>
   );
 }

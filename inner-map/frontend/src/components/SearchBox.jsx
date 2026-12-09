@@ -420,11 +420,6 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
               </span>
             </button>
           )}
-          {showPanel && onlineHere && online.results.length > 0 && (
-            <div className="search-attrib">
-              Online results: © OpenStreetMap contributors, Nominatim
-            </div>
-          )}
         </div>
       )}
     </div>

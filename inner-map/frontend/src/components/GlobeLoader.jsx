@@ -8,7 +8,7 @@ import { useConnectivity } from '../hooks/ConnectivityContext';
 import { useRegions } from '../hooks/useRegions';
 import { internetWorks, markStartChecked, startChecked, usableMaps } from '../offline/offlineStart';
 import OrbitSplashLite from './OrbitSplashLite';
-import { splashState, useSplashState } from './splashState';
+import { markSplashSeen, splashSeen, splashState, useSplashState } from './splashState';
 
 const GlobePage = lazy(() => import('../pages/GlobePage'));
 // The 3D "Orbit" loading screen (three.js, a small download beside the globe's own code).
@@ -36,11 +36,17 @@ function LoadingScreen() {
   const [hidden, setHidden] = useState(false);
   // 3D not possible or too slow on this device: the light version of the same design
   const fallback = useCallback(() => splashState.set({ mode: '2d', fellBack: true }), []);
-  const done = useCallback(() => setHidden(true), []);
+  const done = useCallback(() => {
+    markSplashSeen();
+    setHidden(true);
+  }, []);
   // the light loading screen fades with CSS, then goes
   useEffect(() => {
     if (s.mode !== '2d' || s.phase === 'loading') return undefined;
-    const t = setTimeout(() => setHidden(true), s.phase === 'gone' ? 0 : 650);
+    const t = setTimeout(() => {
+      markSplashSeen();
+      setHidden(true);
+    }, s.phase === 'gone' ? 0 : 650);
     return () => clearTimeout(t);
   }, [s.mode, s.phase]);
   if (hidden) return null;
@@ -129,8 +135,9 @@ function useOfflineStart() {
 
 export default function GlobeLoader() {
   const waiting = useOfflineStart();
-  // a fresh loading screen each time the Earth page opens
+  // the loading screen: only until it has been seen once in this app start
   const [ready] = useState(() => {
+    if (splashSeen()) return false;
     splashState.reset(canShow3d() ? '3d' : '2d');
     return true;
   });

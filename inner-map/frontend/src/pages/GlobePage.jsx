@@ -74,7 +74,7 @@ import EarthExplore from '../components/EarthExplore';
 import MobileBottomNav from '../components/MobileBottomNav';
 import NavigationView from '../components/NavigationView';
 import { OfflineModeToggle } from '../components/ConnectionNotice';
-import { splashState, MIN_SHOW_MS } from '../components/splashState';
+import { splashState, MIN_SHOW_MS, splashSeen, rememberEarthView, lastEarthView } from '../components/splashState';
 import Icon from '../components/Icon';
 
 const WALK_BLUE = Color.fromCssColorString('#1a73e8');
@@ -248,7 +248,9 @@ export default function GlobePage() {
   const baseLayerRef = useRef(null);
   const introDone = useRef(false);
   // Loading screen: 'show' until the first imagery is on screen, then 'leaving' (fade + fly-in), then 'gone'.
-  const [splash, setSplash] = useState('show');
+  // back from another tab (the loading screen was already seen this app start): no loading screen
+  const [quickStart] = useState(splashSeen);
+  const [splash, setSplash] = useState(quickStart ? 'gone' : 'show');
 
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(null);
@@ -491,7 +493,15 @@ export default function GlobePage() {
       scene.canvas.removeEventListener('webglcontextlost', onContextLost);
       stopChanged();
       stopMoveEnd();
-      if (!viewer.isDestroyed()) viewer.destroy();
+      if (!viewer.isDestroyed()) {
+        // only a view the user has seen (not the default one of a globe closed before it was shown,
+        // e.g. React's development double start)
+        const p = introDone.current ? viewer.camera.positionCartographic : null;
+        if (p) {
+          rememberEarthView({ lng: p.longitude, lat: p.latitude, height: p.height, heading: viewer.camera.heading, pitch: viewer.camera.pitch });
+        }
+        viewer.destroy();
+      }
     };
   }, []);
 
@@ -502,6 +512,16 @@ export default function GlobePage() {
     if (!ready || !viewer || introDone.current) return;
     introDone.current = true;
     const target = position || START;
+    if (quickStart) {
+      // straight to the Earth, on the view it was left at (or the whole Earth over your area)
+      const v = lastEarthView();
+      viewer.camera.setView(
+        v
+          ? { destination: Cartesian3.fromRadians(v.lng, v.lat, v.height), orientation: { heading: v.heading, pitch: v.pitch, roll: 0 } }
+          : { destination: Cartesian3.fromDegrees(target.lng, target.lat, wholeEarthHeight(viewer)) }
+      );
+      return;
+    }
     // With the 3D loading screen the globe starts at its final view (the loading screen flies
     // there itself and hands over); with the light one it starts far out and flies in.
     const height = splashState.get().mode === '3d' ? wholeEarthHeight(viewer) : Math.max(36000000, wholeEarthHeight(viewer) * 2);
@@ -524,7 +544,7 @@ export default function GlobePage() {
   }, [error]);
   useEffect(() => {
     const viewer = viewerRef.current;
-    if (!ready || !viewer) return undefined;
+    if (!ready || !viewer || quickStart) return undefined;
     let done = false;
     let sawLoading = false;
     const timers = [];
@@ -2098,6 +2118,12 @@ export default function GlobePage() {
               </li>
               <li>
                 <strong>Photos:</strong> famous places from Wikidata, photos from Wikimedia Commons (each credited with its author and licence). Online only - only the centre of your view is sent to Wikidata to find them.
+              </li>
+              <li>
+                <strong>Search, places and routes:</strong> © OpenStreetMap contributors (search by Nominatim, routes by OSRM or from your downloaded road data). Facts and photos: Wikipedia, Wikidata, Wikimedia Commons.
+              </li>
+              <li>
+                <strong>Weather:</strong> Open-Meteo.com (CC BY 4.0), online only.
               </li>
               <li>
                 <strong>Offline files:</strong>{' '}

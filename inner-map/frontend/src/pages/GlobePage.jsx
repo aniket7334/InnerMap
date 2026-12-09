@@ -1606,8 +1606,6 @@ export default function GlobePage() {
             ? { label: 'Update offline Earth files', onClick: () => cacheGlobe(false), disabled: !online || !!caching }
             : { label: `Remove offline Earth files (${formatBytes(offline.bytes || 0)})`, onClick: uncacheGlobe }
           : { label: 'Make Earth available offline', onClick: () => cacheGlobe(false), disabled: !online || !!caching || !offline.supported },
-        { sep: true },
-        { label: 'Export saved places (KML / KMZ)…', onClick: needAccount(() => navigate('/saved')) },
         ...(uid ? [{ sep: true }, { label: 'Log out', onClick: () => { logout(); navigate('/login'); } }] : []),
       ],
     },
@@ -1615,7 +1613,6 @@ export default function GlobePage() {
       id: 'edit',
       label: 'Edit',
       items: [
-        { label: 'Saved places…', onClick: needAccount(() => navigate('/saved')) },
         { label: 'Settings (text, fonts, map labels)…', onClick: needAccount(() => navigate('/settings')) },
         { label: 'Account…', onClick: needAccount(() => navigate('/profile')) },
       ],
@@ -1737,7 +1734,6 @@ export default function GlobePage() {
                     <span>{user.email}</span>
                   </div>
                   {[
-                    ['/saved', 'Saved places'],
                     ['/my-maps', 'Offline maps'],
                     ['/dashboard', 'Overview'],
                     ['/settings', 'Settings'],

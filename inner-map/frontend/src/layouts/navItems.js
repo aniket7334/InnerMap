@@ -2,13 +2,11 @@
 // Sidebar groups. "Route planner" opens the Directions panel on the map.
 export const WORKSPACE = [
   // Map explorer and Route planner are not listed: directions live on the Earth, and offline maps
-  // open (on /map) from Offline maps. Download area opens from the Earth's "Download map" button
-  // and is listed only while it is open - always below Earth, which stays the top item.
+  // open (on /map) from Offline maps. Download area is always listed, right below Earth.
   { to: '/', label: 'Earth', icon: 'globe', end: true },
-  { to: '/download', label: 'Download area', icon: 'download', onlyWhenOpen: true },
+  { to: '/download', label: 'Download area', icon: 'download' },
 ];
 export const LIBRARY = [
-  { to: '/saved', label: 'Saved places', icon: 'pin' },
   { to: '/my-maps', label: 'Offline maps', icon: 'layers' },
   { to: '/dashboard', label: 'Overview', icon: 'dashboard' },
   { to: '/profile', label: 'Account & history', icon: 'history' },
@@ -23,18 +21,18 @@ export const MORE_EXTRA = [
 export const PAGE_TITLE = {
   '/map': ['Your library', 'Offline map'],
   '/download': ['Workspace', 'Download area'],
-  '/saved': ['Your library', 'Saved places'],
   '/my-maps': ['Your library', 'Offline maps'],
   '/dashboard': ['Your library', 'Overview'],
   '/profile': ['Your library', 'Account & history'],
   '/settings': ['Account', 'Settings'],
   '/layers': ['Your library', 'Layers'],
 };
-// Bottom navigation on phones: the four most used places plus "More".
+// Bottom navigation on phones: Earth, Download | Explore | Offline, More.
+// (The Saved places page is gone; saved places stay in Account & history and in Directions.)
 // (The Layers & KML page is no longer in the navigation; its data and the /layers address remain.)
 export const MOBILE = [
   { to: '/', label: 'Earth', icon: 'globe', end: true },
-  { to: '/saved', label: 'Places', icon: 'pin' },
+  { to: '/download', label: 'Download', icon: 'download' },
   { to: '/my-maps', label: 'Offline', icon: 'layers' },
 ];
 

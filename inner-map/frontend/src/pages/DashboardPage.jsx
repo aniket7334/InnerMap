@@ -133,7 +133,7 @@ export default function DashboardPage() {
                 <div>
                   <dt>Saved places</dt>
                   <dd>
-                    <Link to="/saved">{locations.length}</Link>
+                    {locations.length}
                   </dd>
                 </div>
                 {layers.length > 0 && (

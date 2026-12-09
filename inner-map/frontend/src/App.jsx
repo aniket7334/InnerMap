@@ -17,7 +17,6 @@ import DashboardPage from './pages/DashboardPage';
 import MapPage from './pages/MapPage';
 import DownloadPage from './pages/DownloadPage';
 import MyMapsPage from './pages/MyMapsPage';
-import SavedLocationsPage from './pages/SavedLocationsPage';
 import LayersPage from './pages/LayersPage';
 import GlobeLoader from './components/GlobeLoader';
 // Registers the layer/feature sync handlers before the first outbox flush.
@@ -63,7 +62,7 @@ export default function App() {
                 <Route path="/map" element={<MapPage />} />
                 <Route path="/download" element={<DownloadPage />} />
                 <Route path="/my-maps" element={<MyMapsPage />} />
-                <Route path="/saved" element={<SavedLocationsPage />} />
+                <Route path="/saved" element={<Navigate to="/download" replace />} />
                 <Route path="/layers" element={<LayersPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/settings" element={<SettingsPage />} />

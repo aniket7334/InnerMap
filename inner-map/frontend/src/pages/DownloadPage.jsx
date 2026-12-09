@@ -521,9 +521,6 @@ export default function DownloadPage() {
               <input type="checkbox" checked={withRouting} onChange={(e) => setWithRouting(e.target.checked)} />
               <span>
                 Include road data for offline directions
-                <small className="muted block">
-                  OpenStreetMap road network (one-way streets, access rules) for routes without internet.
-                </small>
               </span>
             </label>
           ) : (
@@ -545,11 +542,6 @@ export default function DownloadPage() {
               <span className="pack-size" title={mapBytes != null ? 'Exact size, from the server' : 'Estimate'}>
                 {mapBytes != null ? formatBytes(mapBytes) : `~${formatBytes(estimate.bytes)}`}
               </span>
-              <small className="muted block">
-                {isVector
-                  ? 'Roads, streets, buildings (outlines), place names, shops, restaurants and other points of interest from OpenStreetMap.'
-                  : 'Map pictures for the chosen zoom levels.'}
-              </small>
             </li>
             {isVector && (
               <li>

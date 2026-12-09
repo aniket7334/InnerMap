@@ -514,11 +514,6 @@ function TravelDetail({ item, userId, urlOf, locations, addSaved, onBack }) {
                   Save place
                 </button>
               ))}
-            {item.type === 'saved' && (
-              <button type="button" className="btn" onClick={() => navigate('/saved')}>
-                Open in Saved places
-              </button>
-            )}
           </>
         )}
         {item.type !== 'saved' && (

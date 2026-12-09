@@ -87,13 +87,13 @@ list.push(
 list.push(
   define({
     id: 'osm-standard',
-    label: 'OpenStreetMap (online only)',
-    description: 'The standard openstreetmap.org map. Needs internet; cannot be downloaded.',
+    label: 'Inner Map Online',
+    description: 'Street map for browsing with internet. Cannot be downloaded.',
     kind: 'raster',
     url: OSM_STANDARD_URL,
     servedByApp: false,
     offlineAllowed: false,
-    offlineBlockedReason: 'The OpenStreetMap tile servers do not permit offline or bulk downloading.',
+    offlineBlockedReason: 'This online map cannot be stored on the device. Use Inner Map Offline to download maps.',
     attribution: OSM_ATTRIBUTION,
   })
 );

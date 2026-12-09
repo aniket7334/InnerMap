@@ -364,7 +364,6 @@ export default function DownloadPage() {
       <aside className="workspace-panel">
       <header className="panel-header">
         <h1>Download area</h1>
-        <p>Choose an area to store on this device. It stays available without internet.</p>
       </header>
 
       {!provider.offlineAllowed && (
@@ -413,7 +412,6 @@ export default function DownloadPage() {
           <div className="tab-panel">
             {mode === 'coverage' && serverArea && (
               <>
-                <p className="muted small">Areas your Inner Map server has offline map data for. For another city, use View or Search - the server can prepare it.</p>
                 <div className="area-chips">
                   {dataAreas.map((a) => (
                     <button

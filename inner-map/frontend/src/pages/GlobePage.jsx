@@ -89,7 +89,7 @@ const IMAGERY = {
   satellite: `Satellite - ${SATELLITE_SOURCE.label}`,
   naturalEarth: 'Natural Earth (built-in, offline)',
   local: 'Local imagery (Inner Map server)',
-  osm: 'OpenStreetMap (online only)',
+  osm: 'Inner Map Online',
 };
 const STYLES = [
   { id: 'labels', label: 'Satellite with labels', note: 'Names of countries, cities and places, plus streets where map data exists' },
@@ -1931,9 +1931,6 @@ export default function GlobePage() {
             ],
             notes: [
               base !== effectiveBase ? 'Not available offline - showing Natural Earth instead.' : null,
-              effectiveBase === 'satellite'
-                ? `${SATELLITE_SOURCE.resolution ? `${SATELLITE_SOURCE.resolution}. ` : ''}${online ? 'Downloaded satellite packs are used first.' : 'Offline: only areas with a downloaded satellite pack; elsewhere Natural Earth.'}${online && HIRES_IMAGERY_SOURCE ? ` Close up: sharp ${HIRES_IMAGERY_SOURCE.label} (online only).` : ''} ${SATELLITE_SOURCE.licenceNote || ''}`
-                : null,
             ],
           }}
           visuals={{

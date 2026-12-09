@@ -17,7 +17,6 @@ import { useMapFullscreen } from '../hooks/useMapFullscreen';
 import MapView from '../maps/MapView';
 import RoutePanel from '../components/RoutePanel';
 import Icon from '../components/Icon';
-import { SATELLITE_SOURCE } from '../maps/providers';
 import { CATEGORY_COLOURS, LABEL_FILTER_CATEGORIES, categoryLabel, categoryOf, kindLabel } from '../search/categories';
 import GpsStatus, { GpsStartupPrompt } from '../components/GpsStatus';
 import MeasurePanel from '../components/MeasurePanel';
@@ -27,7 +26,7 @@ import { formatDistance } from '../maps/geo';
 
 const VIEW_OPTIONS = [
   { id: 'default', label: 'Default', note: 'Streets, places, landmarks' },
-  { id: 'satellite', label: 'Satellite', note: `${SATELLITE_SOURCE.label}, ${SATELLITE_SOURCE.resolution || 'imagery'}` },
+  { id: 'satellite', label: 'Satellite', note: 'Imagery of the Earth from space' },
   { id: 'terrain', label: 'Terrain', note: 'Hill shading + elevation' },
   { id: 'transit', label: 'Transit', note: 'Rail, metro, stations, stops' },
 ];
@@ -128,9 +127,6 @@ function LayerControl({ open, setOpen, provider, providers, setProviderId, overl
                 None
               </button>
             </div>
-            <small className="muted block">
-              Names from OpenStreetMap, on the offline vector map. Buildings show outlines and house numbers; building names are not in this data.
-            </small>
           </fieldset>
           <fieldset disabled={mapView === 'satellite'}>
             <legend>Base map{mapView === 'satellite' ? ' (not used in Satellite view)' : ''}</legend>

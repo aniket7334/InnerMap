@@ -161,7 +161,7 @@ export default function AppLayout() {
     <div className={`shell ${collapsed ? 'sidebar-collapsed' : ''} ${isMapPage ? 'shell-map' : ''}`}>
       <aside className="sidebar" aria-label="Navigation">
         <NavLink to="/" className="sidebar-brand" aria-label="InnerMap Earth">
-          <img src="/icons/icon.svg" alt="" width="28" height="28" />
+          <img src="/icons/logo.svg" alt="" width="28" height="28" />
           <span>
             Inner<strong>Map</strong>
           </span>
@@ -241,7 +241,7 @@ export default function AppLayout() {
           <Icon name="sidebar" size={18} />
         </button>
         <NavLink to="/map" className="toolbar-brand" aria-label="Inner Map home">
-          <img src="/icons/icon.svg" alt="" width="24" height="24" />
+          <img src="/icons/logo.svg" alt="" width="24" height="24" />
         </NavLink>
         <nav className="breadcrumb" aria-label="Breadcrumb">
           <span>{title0}</span>

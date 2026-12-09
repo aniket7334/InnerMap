@@ -1685,7 +1685,7 @@ export default function GlobePage() {
       <header className="earth-header">
         <div className="earth-menubar">
           <Link to="/" className="earth-logo" aria-label="InnerMap Earth">
-            <img src="/icons/icon.svg" alt="" width="30" height="30" />
+            <img src="/icons/logo.svg" alt="" width="30" height="30" />
           </Link>
           <button type="button" className="earth-hamburger" aria-label="Menu" aria-expanded={mobileMenu} onClick={() => setMobileMenu((o) => !o)}>
             <Icon name="menu" size={22} />

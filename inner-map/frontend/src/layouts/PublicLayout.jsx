@@ -8,7 +8,7 @@ export default function PublicLayout() {
     <div className="public-shell">
       <header className="public-header">
         <Link to="/" className="brand">
-          <img src="/icons/icon.svg" alt="" width="32" height="32" />
+          <img src="/icons/logo.svg" alt="" width="32" height="32" />
           <span>Inner Map</span>
         </Link>
         <nav className="public-nav">

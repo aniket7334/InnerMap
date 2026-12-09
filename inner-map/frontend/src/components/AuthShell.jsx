@@ -15,7 +15,7 @@ export default function AuthShell({ children }) {
         <div className="auth2-orb" aria-hidden="true" />
         <div className="auth2-brand-inner">
           <div className="auth2-logo">
-            <img src="/icons/icon.svg" alt="" width="40" height="40" />
+            <img src="/icons/logo.svg" alt="" width="40" height="40" />
             <span>
               Inner<strong>Map</strong>
             </span>

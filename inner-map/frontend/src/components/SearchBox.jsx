@@ -25,6 +25,13 @@ const RADII = [
   { value: 20000, label: 'Within 20 km' },
 ];
 
+
+// a small icon on each filter chip
+const CHIP_ICON = {
+  all: 'search', places: 'pin', streets: 'route2', restaurants: 'food', hotels: 'bed', hospitals: 'medical',
+  fuel: 'fuel', shopping: 'bag', grocery: 'cart', atm: 'atm', banks: 'atm', transport: 'train', schools: 'school',
+  colleges: 'school', government: 'landmark', parks: 'tree', other: 'dots',
+};
 // Quick category chips under the map search (same categories as the filter chips).
 const QUICK = [
   { id: 'restaurants', label: 'Restaurants', icon: 'food' },
@@ -91,9 +98,15 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
   }, [uid]);
 
   useEffect(() => {
-    const close = (e) => boxRef.current && !boxRef.current.contains(e.target) && setOpen(false);
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    // any tap or click outside closes the suggestions; capture phase, because the 2D map and the
+    // Earth stop touch events before they reach the page (so a plain mousedown never came on phones)
+    const close = (e) => {
+      if (!boxRef.current || boxRef.current.contains(e.target)) return;
+      setOpen(false);
+      if (boxRef.current.contains(document.activeElement)) document.activeElement.blur();
+    };
+    document.addEventListener('pointerdown', close, true);
+    return () => document.removeEventListener('pointerdown', close, true);
   }, []);
 
   // "/" focuses the search (when not typing somewhere else).
@@ -340,11 +353,13 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
                   inputRef.current?.focus();
                 }}
               >
-                {c.label}
+                {CHIP_ICON[c.id] && <Icon name={CHIP_ICON[c.id]} size={15} />}
+                <span>{c.label}</span>
               </button>
             ))}
           </div>
           <div className="search-options">
+            <Icon name="crosshair" size={15} className="search-options-icon" />
             <select value={radius} onChange={(e) => setRadius(Number(e.target.value))} aria-label="Distance">
               {RADII.map((r) => (
                 <option key={r.value} value={r.value}>

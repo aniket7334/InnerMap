@@ -1968,3 +1968,104 @@ a {
     overflow-y: auto;
   }
 }
+
+@media (max-width: 820px) {
+  /* no (i) credit buttons on the maps: the credits are in More > About */
+  .map-credit-toggle,
+  .earth-credit-toggle {
+    display: none !important;
+  }
+}
+
+/* ---------- Search suggestions panel: premium look ---------- */
+.search-panel {
+  border-radius: 20px;
+  border: 1px solid rgba(99, 102, 241, 0.16);
+  box-shadow: 0 24px 48px -22px rgba(30, 27, 75, 0.5), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+/* category chips: soft pills with an icon; the chosen one in the app gradient */
+.search-filters {
+  gap: 8px;
+  padding: 12px 12px 8px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+.search-filters::-webkit-scrollbar {
+  display: none;
+}
+.search-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px 0 11px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  background: #f3f4fb;
+  color: #334155;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.search-chip .icon {
+  color: #6366f1;
+}
+.search-chip:hover {
+  background: #eceefb;
+}
+.search-chip:active {
+  transform: scale(0.96);
+}
+.search-chip.active {
+  border-color: transparent;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.9);
+}
+.search-chip.active .icon {
+  color: #fff;
+}
+:root[data-theme='dark'] .search-chip {
+  background: #262a3b;
+  color: #e2e8f0;
+}
+:root[data-theme='dark'] .search-chip .icon {
+  color: #a5b4fc;
+}
+:root[data-theme='dark'] .search-chip.active {
+  color: #fff;
+}
+/* distance row: a pill select with a location icon, the note beside it */
+.search-options {
+  position: relative;
+  gap: 10px;
+  padding: 2px 12px 12px;
+  border-bottom: 1px solid rgba(99, 102, 241, 0.12);
+}
+.search-options-icon {
+  position: absolute;
+  left: 24px;
+  color: #6366f1;
+  pointer-events: none;
+}
+.search-options select {
+  min-height: 34px;
+  padding: 0 30px 0 34px;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: 17px;
+  background-color: #f8f8ff;
+  color: #312e81;
+  font-weight: 600;
+  font-size: 13px;
+}
+:root[data-theme='dark'] .search-options select {
+  background-color: #1e2233;
+  color: #c7d2fe;
+}
+.search-origin {
+  font-size: 12px;
+  line-height: 1.35;
+}

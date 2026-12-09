@@ -44,7 +44,7 @@ import {
 import 'cesium/Build/Cesium/Widgets/widgets.css';
 import '../styles/earth.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation as useRouterLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { useConnectivity } from '../hooks/ConnectivityContext';
 import { useLocation } from '../hooks/LocationContext';
@@ -226,6 +226,7 @@ export default function GlobePage() {
   const { user, logout } = useAuth();
   const uid = user?.id;
   const navigate = useNavigate();
+  const routerLocation = useRouterLocation();
   const { status } = useConnectivity();
   const { position, tracking, startTracking, stopTracking, locateOnce, fixStatus, quality, approximate } = useLocation();
   const { coverage } = useMapProvider();
@@ -1238,6 +1239,10 @@ export default function GlobePage() {
   const [exploreSelected, setExploreSelected] = useState(null);
   const [exploreRoute, setExploreRoute] = useState(null);
   const [exploreOpen, setExploreOpen] = useState(false); // phones: the panel is a sheet opened on demand
+  // the phone bottom bar's centre button (online): open the Explore sheet
+  useEffect(() => {
+    if (routerLocation.state?.openExplore) setExploreOpen(true);
+  }, [routerLocation.key]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The area in view (for "Search this area"), or null when too far out to mean a place. */
   const getViewBox = () => {
     const viewer = viewerRef.current;

@@ -22,6 +22,12 @@ export default function MobileBottomNav({ className = '' }) {
   useEffect(() => setMoreOpen(false), [pathname]);
 
   const offline = status === 'offline';
+  // "limited" (no internet, or the server is down) counts as offline for Explore
+  const online = status === 'online';
+  const openExplore = () =>
+    online
+      ? navigate('/', { state: { openExplore: Date.now() } })
+      : navigate('/map', { state: { openDirections: true, offlineStart: { at: Date.now() } } });
   const visible = (item) => !(item.online && offline) && !(item.onlyWhenOpen && pathname !== item.to);
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -57,15 +63,20 @@ export default function MobileBottomNav({ className = '' }) {
             <span>More</span>
           </button>
         </div>
-        {/* raised round gradient button: opens Directions on the map */}
+        {/* raised round gradient button: Explore. Online it opens the Earth Explore sheet (weather,
+            nearby places, directions and navigation); with no internet it opens the 2D map on your
+            downloaded area with Directions (offline search, nearby places and routing). */}
         <button
           type="button"
-          className="bottom-fab"
-          onClick={() => navigate('/map', { state: { openDirections: true } })}
-          aria-label="Directions"
-          title="Directions"
+          className={`bottom-fab ${online ? 'is-online' : 'is-offline'}`}
+          onClick={openExplore}
+          aria-label={online ? 'Explore (online)' : 'Explore offline: downloaded maps'}
+          title={online ? 'Explore' : 'Explore offline'}
         >
-          <Icon name="navigation" size={26} />
+          <Icon name="compass" size={28} />
+          <span className="bottom-fab-badge" aria-hidden="true">
+            {online ? null : <Icon name="wifiOff" size={11} />}
+          </span>
         </button>
       </nav>
 

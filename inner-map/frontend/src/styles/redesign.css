@@ -1765,3 +1765,36 @@ a {
     font-size: 12.5px;
   }
 }
+
+@media (max-width: 820px) {
+  /* Centre button = Explore. Online: blue-purple with a green dot. Offline: dark slate with an amber
+     "no internet" badge, so it is clear it opens the downloaded maps. */
+  .bottom-fab-badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #22c55e;
+    box-shadow: 0 0 0 2.5px var(--surface);
+  }
+  .bottom-fab.is-offline {
+    background: linear-gradient(135deg, #334155, #1e1b4b);
+    box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.85), 0 0 0 6px var(--surface);
+  }
+  .bottom-fab.is-offline .bottom-fab-badge {
+    top: 0;
+    right: 0;
+    width: 20px;
+    height: 20px;
+    color: #fff;
+    background: #f59e0b;
+  }
+  /* the centre button is Explore now: no second Explore button on the Earth screen */
+  .with-bottom-nav .earth-explore-fab {
+    display: none;
+  }
+}

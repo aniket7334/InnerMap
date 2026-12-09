@@ -29,24 +29,43 @@ export default function MobileBottomNav({ className = '' }) {
     setThemeState(next);
   };
 
+  const items = MOBILE.filter(visible);
+  const tab = (item) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end}
+      // the 2D map is the offline map: its tab is Offline. While More is open, only More is lit.
+      className={({ isActive }) => `bottom-item ${!moreOpen && (isActive || (item.to === '/my-maps' && pathname === '/map')) ? 'active' : ''}`}
+    >
+      <Icon name={item.icon} size={20} />
+      <span>{item.label}</span>
+    </NavLink>
+  );
+
   return (
     <>
       <nav className={`bottom-nav ${className}`} aria-label="Main">
-        {MOBILE.filter(visible).map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            // the 2D map is the offline map: its tab is Offline. While More is open, only More is lit.
-            className={({ isActive }) => `bottom-item ${!moreOpen && (isActive || (item.to === '/my-maps' && pathname === '/map')) ? 'active' : ''}`}
-          >
-            <Icon name={item.icon} size={20} />
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
-        <button type="button" className={`bottom-item ${moreOpen ? 'active' : ''}`} onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}>
-          <Icon name="menu" size={20} />
-          <span>More</span>
+        {/* Earth, Places | centre button | Offline, More. Each half spreads its tabs evenly, so the
+            centre button stays in the middle whichever tab is open (the open one is wider). */}
+        <div className="bottom-half">{items.slice(0, 2).map(tab)}</div>
+        <span className="bottom-slot" aria-hidden="true" />
+        <div className="bottom-half">
+          {items.slice(2).map(tab)}
+          <button type="button" className={`bottom-item ${moreOpen ? 'active' : ''}`} onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}>
+            <Icon name="menu" size={20} />
+            <span>More</span>
+          </button>
+        </div>
+        {/* raised round gradient button: opens Directions on the map */}
+        <button
+          type="button"
+          className="bottom-fab"
+          onClick={() => navigate('/map', { state: { openDirections: true } })}
+          aria-label="Directions"
+          title="Directions"
+        >
+          <Icon name="navigation" size={26} />
         </button>
       </nav>
 

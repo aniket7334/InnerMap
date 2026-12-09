@@ -23,11 +23,11 @@ const boundsContain = (outer, inner) =>
   inner.west >= outer.west && inner.east <= outer.east && inner.south >= outer.south && inner.north <= outer.north;
 
 const MODES = [
-  { id: 'coverage', label: 'Data area', vectorOnly: true },
-  { id: 'view', label: 'View' },
-  { id: 'draw', label: 'Draw' },
-  { id: 'search', label: 'Search' },
-  { id: 'around', label: 'Near me' },
+  { id: 'coverage', label: 'Data area', icon: 'database', vectorOnly: true },
+  { id: 'view', label: 'View', icon: 'expand' },
+  { id: 'draw', label: 'Draw', icon: 'edit' },
+  { id: 'search', label: 'Search', icon: 'search' },
+  { id: 'around', label: 'Near me', icon: 'crosshair' },
 ];
 
 function boundsFromParams(params) {
@@ -39,9 +39,9 @@ function boundsFromParams(params) {
 }
 
 const PREVIEWS = [
-  { id: 'default', label: 'Map' },
-  { id: 'satellite', label: 'Satellite' },
-  { id: 'terrain', label: 'Terrain' },
+  { id: 'default', label: 'Map', icon: 'map' },
+  { id: 'satellite', label: 'Satellite', icon: 'globe' },
+  { id: 'terrain', label: 'Terrain', icon: 'mountain' },
 ];
 
 const sameBounds = (a, b) =>
@@ -333,7 +333,10 @@ export default function DownloadPage() {
         onClick={onMapClick}
       >
         <div className="preview-switch" role="radiogroup" aria-label="Preview">
-          <span className="preview-switch-label">Preview</span>
+          <span className="preview-switch-label">
+            <Icon name="eye" size={15} />
+            <span>Preview</span>
+          </span>
           {PREVIEWS.map((p) => (
             <button
               type="button"
@@ -343,7 +346,8 @@ export default function DownloadPage() {
               className={preview === p.id ? 'active' : ''}
               onClick={() => setPreview(p.id)}
             >
-              {p.label}
+              <Icon name={p.icon} size={15} />
+              <span>{p.label}</span>
             </button>
           ))}
         </div>
@@ -355,7 +359,7 @@ export default function DownloadPage() {
   );
 
   return (
-    <div className="workspace">
+    <div className="workspace dl-workspace">
       {mapPanel}
       <aside className="workspace-panel">
       <header className="panel-header">
@@ -400,7 +404,8 @@ export default function DownloadPage() {
                   setFirstCorner(null);
                 }}
               >
-                {m.label}
+                <Icon name={m.icon} size={15} />
+                <span>{m.label}</span>
               </button>
             ))}
           </div>
@@ -459,7 +464,6 @@ export default function DownloadPage() {
                     ))}
                   </ul>
                 )}
-                <p className="muted tiny">Search by OpenStreetMap Nominatim.</p>
               </>
             )}
             {mode === 'around' && (
@@ -563,13 +567,7 @@ export default function DownloadPage() {
                     <input type="checkbox" checked={Boolean(packs[id]) && allowed} disabled={!allowed} onChange={(e) => setPacks((p) => ({ ...p, [id]: e.target.checked }))} />
                     <span>
                       <strong>{def.label}</strong>
-                      <small className="muted block">
-                        {id === 'satellite'
-                          ? `${def.source.label}${def.source.resolution ? `, ${def.source.resolution}` : ''}${def.source.imageryDate ? `, ${def.source.imageryDate}` : ''}.${def.source.licenceNote ? ` ${def.source.licenceNote}.` : ''}`
-                          : 'Elevation for hill shading in the Terrain view (SRTM and other open data).'}
-                        {target && est.tiles ? ` Zoom ${est.zFrom}–${est.zTo}, deeper zooms are drawn from it.` : ''}
-                        {!allowed ? ' Downloading is not allowed for this source.' : ''}
-                      </small>
+                      {!allowed && <small className="muted block">Downloading is not allowed for this source.</small>}
                     </span>
                   </label>
                   <span className="pack-size">{target ? `~${formatBytes(est.bytes)}` : '–'}</span>
@@ -580,18 +578,22 @@ export default function DownloadPage() {
         </section>
 
         <section className="panel-section">
+          <span className="section-label">Download summary</span>
           <div className="estimate">
             {target ? (
               <>
-                <div>
+                <div className="stat stat-area">
+                  <Icon name="expand" size={18} />
                   <span className="muted small">Area</span>
                   <strong>{Math.round(boundsAreaKm2(target)).toLocaleString()} km²</strong>
                 </div>
-                <div>
+                <div className="stat stat-tiles">
+                  <Icon name="layers" size={18} />
                   <span className="muted small">Tiles</span>
                   <strong className={tooBig ? 'error-text' : ''}>{totalTiles.toLocaleString()}</strong>
                 </div>
-                <div>
+                <div className="stat stat-size">
+                  <Icon name="cloudDown" size={18} />
                   <span className="muted small">{totalExact ? 'Download size' : 'Est. size'}</span>
                   <strong className={lowStorage ? 'error-text' : ''}>
                     {totalExact ? '' : '~'}
@@ -599,7 +601,8 @@ export default function DownloadPage() {
                   </strong>
                 </div>
                 {storageInfo?.available != null && (
-                  <div>
+                  <div className="stat stat-free">
+                    <Icon name="database" size={18} />
                     <span className="muted small">Free storage</span>
                     <strong>{formatBytes(storageInfo.available)}</strong>
                   </div>

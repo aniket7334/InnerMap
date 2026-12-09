@@ -278,7 +278,6 @@ export default function MyMapsPage() {
                   <div className="omx-search-box">
                     <SearchBox
                       variant="offline"
-                      searchButton
                       autoPick
                       placeholder={offline ? 'Search your offline maps' : 'Search any city or place'}
                       onSelect={pickSearch}
@@ -342,12 +341,12 @@ export default function MyMapsPage() {
         <header className="panel-header row between">
           <div>
             <h1>Offline maps</h1>
-            <p>Areas stored on this device and usable without internet.</p>
           </div>
           {/* downloading needs internet: the button is shown online only */}
           {status !== 'offline' && (
-            <Link to="/download" className="btn btn-primary btn-sm">
-              Download area
+            <Link to="/download" className="btn btn-primary btn-sm omx-download-btn">
+              <Icon name="download" size={16} />
+              <span>Download area</span>
             </Link>
           )}
         </header>

@@ -2498,3 +2498,69 @@ a {
 .search:has(.search-mic) input {
   padding-right: 48px;
 }
+
+/* ---------- Offline maps page ---------- */
+/* search: no second search button any more; the mic (or the clear X) sits at the right end */
+.omx .search.search-offline input {
+  padding-right: 46px;
+}
+.omx .search.search-offline .search-clear {
+  right: 8px;
+}
+.omx .search.search-offline .search-mic {
+  right: 5px;
+}
+/* "Download area": a gradient pill with a download icon */
+.omx-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13.5px;
+  white-space: nowrap;
+  box-shadow: 0 10px 20px -10px rgba(79, 70, 229, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.omx-download-btn:hover {
+  color: #fff;
+  box-shadow: 0 12px 24px -10px rgba(79, 70, 229, 1), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.omx-download-btn:active {
+  transform: scale(0.96);
+}
+.omx-download-btn .icon {
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+.page-offline-maps .panel-header,
+.workspace-panel > .panel-header.row {
+  align-items: center;
+}
+@media (max-width: 820px) {
+  /* Offline maps: the suggestions open under the search card, so the search stays visible */
+  .omx .search.search-offline .search-panel {
+    top: calc(var(--toolbar-h) + 76px);
+    max-height: calc(100dvh - var(--toolbar-h) - 76px - var(--bottom-nav-h) - 16px);
+  }
+}
+@media (max-width: 820px) {
+  .omx .search.search-offline .search-panel {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    min-width: 0;
+  }
+  /* while the suggestions are open the search card sits above the map's scale bar */
+  .omx:has(.search-panel) {
+    z-index: 1300;
+  }
+}

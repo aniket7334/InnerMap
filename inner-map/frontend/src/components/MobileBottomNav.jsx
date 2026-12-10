@@ -150,6 +150,9 @@ export default function MobileBottomNav({ className = '' }) {
           <div className="sheet-backdrop" onClick={() => setMoreOpen(false)} aria-hidden="true" />
           <div className="more-sheet more-premium" role="dialog" aria-label="More">
             <span className="sheet-handle" aria-hidden="true" />
+            <button type="button" className="more-close" onClick={() => setMoreOpen(false)} aria-label="Close">
+              <Icon name="close" size={18} />
+            </button>
 
             {/* top card: who, connection, map, and light / dark */}
             <div className="more-top">

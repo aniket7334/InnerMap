@@ -3577,3 +3577,22 @@ a {
   :root .earth-trackbar-btn { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 99px; }
   :root .earth-trackbar.approx { max-width: calc(100% - 90px); }
 }
+
+/* ---------- More sheet: attached to the bottom edge (over the bottom bar), close (x) top-right ---------- */
+@media (max-width: 820px) {
+  :root .more-sheet.more-premium {
+    position: fixed; bottom: 0; z-index: 1500;
+    padding: 6px 14px calc(18px + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 40px); overflow-y: auto;
+  }
+  :root .sheet-backdrop { z-index: 1450; }
+  .more-close {
+    position: absolute; top: 12px; right: 14px; z-index: 2;
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid rgba(99, 102, 241, 0.16); background: var(--surface-2, #f1f5f9);
+    color: var(--text, #0f172a); cursor: pointer;
+  }
+  .more-close:active { transform: scale(0.94); }
+  /* room for the close button next to the top card */
+  :root .more-premium .sheet-handle { margin-bottom: 44px; }
+}

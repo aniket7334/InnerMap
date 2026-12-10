@@ -188,6 +188,16 @@ async function downloadRoutingDataJob(regionId) {
 // Built on the device from the area's stored vector tiles (no network needed), so areas that
 // were downloaded before this feature existed get an index too.
 const indexJobs = new Map(); // regionId -> Promise
+const indexWorkers = new Map(); // regionId -> { worker, reject } while the index worker runs
+
+/** Stop a running search-index build (the area is being deleted). */
+function cancelSearchIndex(regionId) {
+  const w = indexWorkers.get(regionId);
+  if (!w) return;
+  indexWorkers.delete(regionId);
+  w.worker.terminate();
+  w.reject(new Error('cancelled'));
+}
 
 export function buildSearchIndex(regionId) {
   if (indexJobs.has(regionId)) return indexJobs.get(regionId);
@@ -198,6 +208,7 @@ export function buildSearchIndex(regionId) {
     emit(await patchRegion(regionId, { search: { status: 'building' } }));
     const result = await new Promise((resolve, reject) => {
       const worker = new Worker(new URL('../search/placeIndex.worker.js', import.meta.url), { type: 'module' });
+      indexWorkers.set(regionId, { worker, reject });
       worker.onmessage = (e) => {
         if (e.data.type === 'done') {
           worker.terminate();
@@ -213,6 +224,8 @@ export function buildSearchIndex(regionId) {
       };
       worker.postMessage({ regionId, layerId: region.layerId, maxDataZoom: provider.maxDataZoom });
     });
+    indexWorkers.delete(regionId);
+    if (deletedIds.has(regionId)) return null;
     const updated = await patchRegion(regionId, {
       search: { status: 'completed', count: result.count, counts: result.counts, builtAt: Date.now() },
     });
@@ -221,6 +234,8 @@ export function buildSearchIndex(regionId) {
     return updated;
   })()
     .catch(async (err) => {
+      indexWorkers.delete(regionId);
+      if (deletedIds.has(regionId)) return null; // cancelled: the area was deleted
       console.warn('[search] index failed:', err.message);
       emit(await patchRegion(regionId, { search: { status: 'failed', error: err.message } }));
       return null;
@@ -756,11 +771,50 @@ export async function deleteRegion(regionId) {
   }
   const region = await getRegion(regionId);
   deletedIds.add(regionId);
+  // stop the on-device search index build first: it writes to the same store this cleans
+  cancelSearchIndex(regionId);
+  await indexJobs.get(regionId)?.catch(() => null);
+  // the record goes first, so the list updates at once and nothing can bring the area back
+  await deleteRegionRecord(regionId);
+  emit({ id: regionId, deleted: true });
+  if (region) await queueMapDelete(region);
   const freed = await releaseRegion(regionId);
   await deleteRoutingData(regionId);
   await releaseSearchIndex(regionId).catch((e) => console.warn('[search] release failed:', e.message));
-  await deleteRegionRecord(regionId);
-  if (region) await queueMapDelete(region);
-  emit({ id: regionId, deleted: true });
   return freed;
+}
+
+/**
+ * Storage cleanup for the search index and road data: drop entries of areas that no longer
+ * exist (e.g. written by an index build that was still running while its area was deleted).
+ * Returns how many entries were removed.
+ */
+export async function cleanupOrphanAreaData(validRegionIds) {
+  const valid = new Set(validRegionIds);
+  const db = await getDB();
+  let removed = 0;
+  const tx = db.transaction(['places', 'routing'], 'readwrite');
+  let cursor = await tx.objectStore('places').openCursor();
+  while (cursor) {
+    const rec = cursor.value;
+    const left = (rec.regions || []).filter((id) => valid.has(id));
+    if (!left.length) {
+      removed += 1;
+      await cursor.delete();
+    } else if (left.length !== rec.regions.length) {
+      await cursor.update({ ...rec, regions: left });
+    }
+    cursor = await cursor.continue();
+  }
+  let rc = await tx.objectStore('routing').openCursor();
+  while (rc) {
+    if (!valid.has(rc.key)) {
+      removed += 1;
+      await rc.delete();
+    }
+    rc = await rc.continue();
+  }
+  await tx.done;
+  if (removed) window.dispatchEvent(new CustomEvent('innermap:search-index-changed'));
+  return removed;
 }

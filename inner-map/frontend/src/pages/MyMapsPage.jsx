@@ -14,14 +14,14 @@ import ProgressBar from '../components/ProgressBar';
 import { downloadProgress } from '../offline/downloadProgress';
 import { useInitialFit, unionBounds } from '../hooks/useInitialFit';
 import { providerForRegion } from '../maps/providers';
-import { cancelDownload, deleteRegion, resumeDownload, pauseDownload, isDownloading, downloadRoutingData } from '../offline/downloadManager';
+import { cancelDownload, cleanupOrphanAreaData, deleteRegion, resumeDownload, pauseDownload, isDownloading, downloadRoutingData } from '../offline/downloadManager';
 import { cleanupOrphanTiles } from '../offline/tileStore';
 import { listAllRegionIds } from '../offline/regionStore';
 import { formatBytes, getStorageEstimate } from '../offline/storage';
 import { listServerMaps, deleteServerMap } from '../services/mapService';
 import { errorMessage } from '../services/api';
 import { confirmDialog } from '../components/ConfirmDialog';
-import { subscribePending } from '../offline/syncService';
+import { listOutbox, subscribePending } from '../offline/syncService';
 
 // what a map that is not ready shows in place of its size
 const STATUS_LABEL = {
@@ -229,11 +229,15 @@ export default function MyMapsPage() {
 
   const refreshServer = useCallback(async () => {
     try {
-      setServerMaps(await listServerMaps());
+      const [maps, queued] = await Promise.all([listServerMaps(), listOutbox(user.id).catch(() => [])]);
+      // A map deleted on this device stays on the server until its queued delete is sent (only
+      // when online): never list it under "On your other devices" in the meantime.
+      const deleting = new Set(queued.filter((op) => op.type === 'map:delete').map((op) => op.payload?.serverId));
+      setServerMaps(maps.filter((m) => !deleting.has(m.id)));
     } catch {
       setServerMaps(null);
     }
-  }, []);
+  }, [user.id]);
 
   useEffect(() => {
     refreshStorage();
@@ -250,7 +254,7 @@ export default function MyMapsPage() {
     setBusyId(r.id);
     try {
       const freed = await deleteRegion(r.id);
-      setMessage({ tone: 'success', text: `Deleted “${r.name}”. Freed ${formatBytes(freed)}.` });
+      setMessage({ tone: 'success', text: freed ? `Deleted “${r.name}”. Freed ${formatBytes(freed)}.` : `Deleted “${r.name}” from this device.` });
       refreshStorage();
     } catch (err) {
       setMessage({ tone: 'error', text: err.message });
@@ -290,10 +294,12 @@ export default function MyMapsPage() {
     if (!ok) return;
     const ids = await listAllRegionIds();
     const { removed, freed } = await cleanupOrphanTiles(ids);
-    setMessage({
-      tone: 'success',
-      text: removed ? `Removed ${removed} unused tile(s), freed ${formatBytes(freed)}.` : 'Storage is already clean.',
-    });
+    // search entries and road data left by areas that no longer exist
+    const leftovers = await cleanupOrphanAreaData(ids).catch(() => 0);
+    const parts = [];
+    if (removed) parts.push(`${removed} unused tile(s), ${formatBytes(freed)}`);
+    if (leftovers) parts.push(`${leftovers} leftover search and road entries`);
+    setMessage({ tone: 'success', text: parts.length ? `Removed ${parts.join(' and ')}.` : 'Storage is already clean.' });
     refreshStorage();
   };
 

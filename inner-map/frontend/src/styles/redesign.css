@@ -2964,3 +2964,27 @@ a {
   :root .page-offline-maps .om-route-slot .rp-swap { top: 61px; bottom: auto; transform: none; right: 8px; }
   :root .page-offline-maps .om-route-slot .rp-fields .suggest { margin: 10px -40px 4px -26px; }
 }
+@media (max-width: 820px) {
+  /* From / To card across the full width of the page */
+  :root .page-offline-maps .om-route-slot { padding-left: 8px; padding-right: 8px; }
+  :root .page-offline-maps .om-route-slot .rp-body { padding-left: 8px; padding-right: 8px; }
+  :root .page-offline-maps .om-route-slot .rp-fields { margin: 6px 0 0; padding: 14px 44px 14px 30px; gap: 10px; }
+  :root .page-offline-maps .om-route-slot .place-field-row { gap: 6px; }
+  :root .page-offline-maps .om-route-slot .rp-pick.icon-btn { width: 44px; height: 56px; }
+  :root .page-offline-maps .om-route-slot .rp-line { top: 42px; height: 66px; left: 14px; }
+  :root .page-offline-maps .om-route-slot .rp-field > .rp-marker { left: -23px; }
+  :root .page-offline-maps .om-route-slot .rp-swap { width: 34px; height: 34px; top: 61px; right: 5px; }
+  :root .page-offline-maps .om-route-slot .rp-modes,
+  :root .page-offline-maps .om-route-slot .rp-actions { margin-left: 0; margin-right: 0; }
+  :root .page-offline-maps .om-route-slot .rp-note { margin-left: 0; margin-right: 0; }
+  :root .page-offline-maps .om-route-slot .rp-fields .suggest { margin: 10px -36px 4px -22px; }
+
+  /* "My location" in the suggestions: one small line */
+  :root .page-offline-maps .om-route-slot .suggest button:first-child {
+    min-height: 40px; padding: 6px 12px 6px 8px; margin-bottom: 4px;
+    grid-template-columns: 28px minmax(0, 1fr) auto; font-size: var(--fs-sm);
+    background: rgba(37, 99, 235, 0.06); border-radius: 99px;
+  }
+  :root .page-offline-maps .om-route-slot .suggest button:first-child > svg { grid-row: auto; width: 28px; height: 28px; padding: 7px; border-radius: 50%; }
+  :root .page-offline-maps .om-route-slot .suggest button:first-child .suggest-meta { grid-column: 3; grid-row: 1; font-size: var(--fs-xs); }
+}

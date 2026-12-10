@@ -26,7 +26,7 @@ phone, updates for testers) InnerMap can do now, as below.
 ## 2. Build the app and install it (the normal way)
 
 ### On the PC (Windows, this machine)
-Everything is already installed on `D:\Android` (Java 17, Android SDK 34, Gradle).
+Everything is already installed on `D:\Android` (Java 21, Android SDK 36, Gradle).
 
 ```powershell
 cd D:\InnerMap\inner-map\frontend; npm run build:android
@@ -143,16 +143,9 @@ while you build here, but an APK built on another computer cannot update it (the
 "App not installed" - uninstalling would delete the downloaded maps). For testers, sign with a
 **release key** you keep safe.
 
-### 4a. Create the release key (once - keep it secret)
-```powershell
-& "D:\Android\jdk-17.0.21.1+2\bin\keytool.exe" -genkeypair -v -keystore D:\Android\innermap-release.jks -alias innermap -keyalg RSA -keysize 2048 -validity 10000
-```
-It asks for a password and your name. **Back up `innermap-release.jks` and the password** - without
-them, no future update can replace the installed app. Never commit the key or the password to git.
-
-The release build then needs a `signingConfigs` block in `android/app/build.gradle` that reads the
-key's path and password from environment variables, so no secret is stored in the project. This is
-not set up yet - it is the next step when you are ready to share the app with testers.
+### 4a. Release key and signed builds
+The upload key, `keystore.properties`, the release build script and the Play Store steps are in
+**[play-store-release.md](play-store-release.md)**. A signed release APK from there is also what to give testers.
 
 ### 4b. Share it - choose one
 | Way | Cost | How testers get updates |

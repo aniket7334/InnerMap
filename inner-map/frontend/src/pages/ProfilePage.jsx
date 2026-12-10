@@ -9,14 +9,15 @@ import { formatCoord, formatDistance } from '../maps/geo';
 import { confirmDialog } from '../components/ConfirmDialog';
 import { useSearchParams } from 'react-router-dom';
 import TravelHistory, { TravelPrivacy } from '../components/TravelHistory';
+import Icon from '../components/Icon';
 import '../styles/travel.css';
 
 // Account: Profile (name, email, password) · Travel history (places, routes, saved places, notes,
 // photos - on this device) · Privacy (recording, storage, and the optional server location backup).
 const TABS = [
-  { id: 'profile', label: 'Profile' },
-  { id: 'history', label: 'Travel history' },
-  { id: 'privacy', label: 'Privacy' },
+  { id: 'profile', label: 'Profile', icon: 'user' },
+  { id: 'history', label: 'Travel history', icon: 'history' },
+  { id: 'privacy', label: 'Privacy', icon: 'shield' },
 ];
 
 export default function ProfilePage() {
@@ -98,13 +99,23 @@ export default function ProfilePage() {
       <div className="page-head">
         <div>
           <h1>Account</h1>
-          {tab === 'profile' && <p className="muted">Member since {new Date(user.createdAt).toLocaleDateString()}</p>}
         </div>
       </div>
+      {tab === 'profile' && (
+        <div className="acc-hero">
+          <span className="acc-avatar" aria-hidden="true">{(user.name || '?').trim().charAt(0).toUpperCase()}</span>
+          <div className="acc-hero-text">
+            <strong>{user.name}</strong>
+            <small>{user.email}</small>
+            <span className="acc-since">Member since {new Date(user.createdAt).toLocaleDateString()}</span>
+          </div>
+        </div>
+      )}
       <div className="acc-tabs" role="tablist" aria-label="Account">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
-            {t.label}
+            <Icon name={t.icon} size={16} />
+            <span>{t.label}</span>
           </button>
         ))}
       </div>
@@ -119,8 +130,8 @@ export default function ProfilePage() {
 
       {tab === 'profile' && (
       <>
-      <section className="card">
-        <h3>Account details</h3>
+      <section className="card acc-card">
+        <h3 className="acc-h"><span className="acc-h-ico"><Icon name="user" size={18} /></span>Account details</h3>
         <form className="stack" onSubmit={saveProfile}>
           <label className="field">
             <span>Name</span>
@@ -136,8 +147,8 @@ export default function ProfilePage() {
         </form>
       </section>
 
-      <section className="card">
-        <h3>Change password</h3>
+      <section className="card acc-card">
+        <h3 className="acc-h"><span className="acc-h-ico"><Icon name="lock" size={18} /></span>Change password</h3>
         <form className="stack" onSubmit={changePassword}>
           <label className="field">
             <span>Current password</span>
@@ -175,14 +186,12 @@ export default function ProfilePage() {
       )}
 
       {tab === 'privacy' && (
-      <section className="card th-sect">
-        <h3>Back up GPS points to your account</h3>
-        <p className="small">
-          Status: <strong>{user.locationHistoryEnabled ? 'On' : 'Off'}</strong>
-        </p>
-        <p className="muted small">
-          Off by default. Separate from Travel history (which stays on this device): this sends raw GPS points to the Inner Map server so they are kept with your account.
-        </p>
+      <section className="card th-sect acc-backup">
+        <h3 className="acc-h">
+          <span className="acc-h-ico"><Icon name="cloud" size={18} /></span>
+          Back up GPS points
+          <span className={`acc-pill ${user.locationHistoryEnabled ? 'on' : ''}`}>{user.locationHistoryEnabled ? 'On' : 'Off'}</span>
+        </h3>
 
         {!user.locationHistoryEnabled && !consentOpen && (
           <button className="btn btn-ghost" onClick={() => setConsentOpen(true)} disabled={!online}>

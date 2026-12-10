@@ -163,6 +163,7 @@ export default function TravelHistory({ userId }) {
   const [filter, setFilter] = useState('all');
   const [openId, setOpenId] = useState(null);
   const settings = readSettings(userId);
+  const goTo = useNavigate();
   const { tracking } = useLocation();
 
   const q = query.trim().toLowerCase();
@@ -246,7 +247,10 @@ export default function TravelHistory({ userId }) {
         <div className="th-hint">
           <Icon name="history" size={18} />
           <span>
-            Recording is off. Turn on <b>Record travel history</b> in Privacy to keep the places you visit and the routes you travel.
+            Recording is off · turn it on in{' '}
+            <button type="button" className="th-hint-link" onClick={() => goTo('/profile?tab=privacy', { replace: true })}>
+              Privacy
+            </button>
           </span>
         </div>
       )}
@@ -570,25 +574,25 @@ export function TravelPrivacy({ userId }) {
       <section className="card th-sect">
         <h3>Travel history</h3>
         <div className="th-row">
-          <div>
+          <div className="th-row-title">
+            <span className="th-row-ico" style={{ '--c': '#2563eb' }}><Icon name="route2" size={18} /></span>
             Record travel history
-            <small>Places you stay 10 min or more, and the routes between them - from GPS, while GPS is on.</small>
           </div>
           <button type="button" role="switch" aria-checked={s.record} className={`th-switch ${s.record ? 'on' : ''}`} onClick={() => set({ record: !s.record })}>
             <span className="sr-only">Record travel history</span>
           </button>
         </div>
         <div className="th-row">
-          <div>
-            Where it is kept
-            <small>On this device only - nothing is sent to the server. Deleted when you delete the app or its data.</small>
+          <div className="th-row-title">
+            <span className="th-row-ico" style={{ '--c': '#16a34a' }}><Icon name="shield" size={18} /></span>
+            Stored on
           </div>
           <span className="th-tag">This device</span>
         </div>
         <div className="th-row">
-          <div>
+          <div className="th-row-title">
+            <span className="th-row-ico" style={{ '--c': '#f59e0b' }}><Icon name="photo" size={18} /></span>
             Photo size
-            <small>{PHOTO_SIZES[s.photoSize]?.label}</small>
           </div>
           <select value={s.photoSize} onChange={(e) => set({ photoSize: e.target.value })} aria-label="Photo size">
             <option value="light">Light</option>
@@ -596,9 +600,9 @@ export function TravelPrivacy({ userId }) {
           </select>
         </div>
         <div className="th-row">
-          <div>
-            Delete history older than
-            <small>Keeps storage small (saved places are never deleted)</small>
+          <div className="th-row-title">
+            <span className="th-row-ico" style={{ '--c': '#7c3aed' }}><Icon name="clock" size={18} /></span>
+            Delete older than
           </div>
           <select value={s.keepDays} onChange={(e) => set({ keepDays: Number(e.target.value) })} aria-label="Delete history older than">
             <option value={90}>3 months</option>

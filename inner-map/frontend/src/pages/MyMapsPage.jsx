@@ -335,7 +335,10 @@ export default function MyMapsPage() {
 
   const localServerIds = new Set(regions.map((r) => r.serverId).filter(Boolean));
   const elsewhere = (serverMaps || []).filter((m) => !localServerIds.has(m.id));
-  const usedPct = storage?.quota ? Math.round((storage.usage / storage.quota) * 100) : null;
+  // what the offline maps on this device take (map, imagery packs, road data): the browser's own
+  // total also counts the saved 3D Earth files and space it has not given back yet after a delete
+  const mapsBytes = regions.reduce((n, r) => n + totalSize(r), 0);
+  const usedPct = storage?.quota ? Math.round((mapsBytes / storage.quota) * 100) : null;
 
   return (
     <div className={`workspace page-offline-maps om-mode-${phone ? mode : 'desk'}`}>
@@ -551,12 +554,12 @@ export default function MyMapsPage() {
             <span className="section-label">Storage</span>
             {storage?.quota ? (
               <span className="small muted">
-                {formatBytes(storage.usage)} of {formatBytes(storage.quota)}
+                {formatBytes(mapsBytes)} of {formatBytes(storage.quota)}
               </span>
             ) : null}
           </div>
           {storage?.quota ? (
-            <ProgressBar value={storage.usage} max={storage.quota} tone={usedPct > 85 ? 'danger' : 'primary'} label="Storage used" />
+            <ProgressBar value={mapsBytes} max={storage.quota} tone={usedPct > 85 ? 'danger' : 'primary'} label="Storage used" />
           ) : (
             <p className="muted small">This browser does not report storage usage.</p>
           )}

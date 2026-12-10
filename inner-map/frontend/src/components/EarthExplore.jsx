@@ -524,7 +524,7 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                 <div className="rp-fields">
                   <div className="rp-line" aria-hidden="true" />
                   <PlaceField label="Start" marker="start" value={start} onChange={(v) => (setStart(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} offlineRegionIds={indexedIds} />
-                  <PlaceField label="Destination" marker="end" value={end} onChange={(v) => (setEnd(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} autoFocus={!end && !dirFirst} offlineRegionIds={indexedIds} />
+                  <PlaceField label="Destination" marker="end" value={end} onChange={(v) => (setEnd(v), setRoute(null), onRoute(null))} places={locations} position={position} online={online} autoFocus={!end && !dirFirst && !window.matchMedia?.('(max-width: 820px)').matches} offlineRegionIds={indexedIds} />
                   <button
                     type="button"
                     className="rp-swap"
@@ -647,7 +647,6 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                   )}
                   <header className="ex-area-head">
                     <h3>Find nearby</h3>
-                    <small className="ex-head-note">{start?.kind === 'gps' ? 'near your location' : 'near the start'}</small>
                   </header>
                   <div className="ex-grid">
                     {AREA_CATEGORIES.filter((c) => c.id !== 'more').concat(MORE_CATEGORIES.slice(0, 1)).map((c) => (

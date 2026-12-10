@@ -1,7 +1,7 @@
 // Phone bottom bar ("expanding tab" style: icons, the active tab grows into a pill with its name)
 // plus its "More" sheet. Used by the app layout and by the Earth screen, so both look the same.
 // Hidden on desktop by CSS (global.css shows .bottom-nav only on phones).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate, useLocation as useRouterLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { useConnectivity } from '../hooks/ConnectivityContext';
@@ -44,6 +44,63 @@ export default function MobileBottomNav({ className = '' }) {
   };
 
   const items = MOBILE.filter(visible);
+
+  // Swipe left / right to go to the next / previous tab: Earth → Download → Offline → More.
+  // Not where a swipe already means something (the maps and the globe pan, inputs, sideways
+  // scrolling rows, open dialogs and panels) - there, swipe on the bottom bar instead.
+  // The screen edges are left to Android's back gesture.
+  const swipeState = useRef({});
+  swipeState.current = { items, pathname, moreOpen, navigate };
+  useEffect(() => {
+    const phone = window.matchMedia?.('(max-width: 820px)');
+    let start = null;
+    const blocked = (el) => {
+      if (el.closest?.('.bottom-nav, .more-sheet')) return false;
+      if (el.closest?.('input, textarea, select, canvas, .leaflet-container, .cesium-widget, .route-panel, .earth-explore-wrap, .confirm-backdrop, .sheet-backdrop, [role="dialog"], [data-no-swipe]')) return true;
+      for (let n = el; n && n !== document.body; n = n.parentElement) {
+        const ox = getComputedStyle(n).overflowX;
+        if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 2) return true;
+      }
+      return false;
+    };
+    const onStart = (e) => {
+      start = null;
+      if (!phone?.matches || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (t.clientX < 24 || t.clientX > window.innerWidth - 24 || blocked(e.target)) return;
+      start = { x: t.clientX, y: t.clientY, at: Date.now() };
+    };
+    const onEnd = (e) => {
+      if (!start) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      const quick = Date.now() - start.at < 700;
+      start = null;
+      if (!quick || Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+      const s = swipeState.current;
+      // on the More sheet a swipe right just closes it (back to the tab it was opened on)
+      if (s.moreOpen) {
+        if (dx > 0) setMoreOpen(false);
+        return;
+      }
+      const stops = [...s.items.map((i) => i.to), 'more'];
+      const here = s.pathname === '/map' ? '/my-maps' : s.pathname;
+      const at = stops.indexOf(here);
+      if (at < 0) return;
+      const next = stops[at + (dx < 0 ? 1 : -1)];
+      if (!next) return;
+      if (next === 'more') setMoreOpen(true);
+      else s.navigate(next);
+    };
+    document.addEventListener('touchstart', onStart, { passive: true });
+    document.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      document.removeEventListener('touchstart', onStart);
+      document.removeEventListener('touchend', onEnd);
+    };
+  }, []);
+
   const tab = (item) => (
     <NavLink
       key={item.to}

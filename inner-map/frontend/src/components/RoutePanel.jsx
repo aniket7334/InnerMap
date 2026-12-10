@@ -229,7 +229,6 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
             }
           >
             <Icon name="crosshair" size={14} /> My location
-            {position ? <span className="suggest-meta">± {formatDistance(position.accuracy)}</span> : null}
           </button>
           {coordOk && (
             <button
@@ -688,7 +687,6 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
               {!typing && (<>
               <div className="rp-section-head rp-nearby-head">
                 <h3>Find nearby</h3>
-                <small>{start?.kind === 'gps' ? 'near your location' : 'near the start'}</small>
               </div>
               <div className="rp-grid">
                 {NEARBY.map((c) => (

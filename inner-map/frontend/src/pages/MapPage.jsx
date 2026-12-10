@@ -493,6 +493,8 @@ export default function MapPage() {
           {routeOpen && (
             <RoutePanel
               initialEnd={routerLocation.state?.directionsTo || null}
+              // phones: no keyboard on open, so the panel starts at the top with both fields in view
+              autoFocusEnd={!window.matchMedia?.('(max-width: 820px)').matches}
               onStartNavigation={(n) => {
                 setNav(n);
                 setRouteView((v) => ({ ...v, route: n.route }));

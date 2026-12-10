@@ -2564,3 +2564,217 @@ a {
     z-index: 1300;
   }
 }
+
+/* ================= Offline maps on phones: list first, map only for a route ================= */
+.om-open {
+  flex: none;
+  height: 32px;
+  margin-right: 2px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 16px;
+  background: #f1f2fb;
+  color: #4338ca;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.om-open:active {
+  transform: scale(0.96);
+}
+:root[data-theme='dark'] .om-open {
+  background: #262a3b;
+  color: #c7d2fe;
+}
+.om-mapback {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.6);
+  cursor: pointer;
+}
+.om-mapback-ico {
+  transform: scaleX(-1);
+}
+
+@media (max-width: 820px) {
+  /* which part shows in which mode */
+  .page-offline-maps.om-mode-list,
+  .page-offline-maps.om-mode-form,
+  .page-offline-maps.om-mode-browse {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .page-offline-maps.om-mode-list .workspace-map,
+  .page-offline-maps.om-mode-form .workspace-map {
+    display: none;
+  }
+  .page-offline-maps.om-mode-browse .workspace-panel {
+    display: none;
+  }
+  .page-offline-maps.om-mode-route {
+    grid-template-rows: 44% minmax(0, 1fr);
+  }
+  .page-offline-maps.om-mode-form .om-listview,
+  .page-offline-maps.om-mode-route .om-listview {
+    display: none;
+  }
+  /* in browse and route the search card over the map gives way to the back button */
+  .page-offline-maps.om-mode-route .omx,
+  .page-offline-maps.om-mode-browse .omx:not(.omx-static) {
+    top: 58px;
+  }
+  .page-offline-maps.om-mode-route .omx:not(.omx-static) {
+    display: none;
+  }
+
+  /* list view */
+  .page-offline-maps .workspace-panel {
+    background: #f6f7fb;
+    padding-bottom: 40px;
+  }
+  :root[data-theme='dark'] .page-offline-maps .workspace-panel {
+    background: var(--bg, #0f1115);
+  }
+  .om-top {
+    padding: 12px 12px 0;
+  }
+  .omx.omx-static {
+    position: static;
+    width: auto;
+  }
+  .omx.omx-static .omx-search-box {
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 10px 24px -16px rgba(30, 27, 75, 0.5), inset 0 0 0 1.5px rgba(99, 102, 241, 0.3);
+  }
+  :root[data-theme='dark'] .omx.omx-static .omx-search-box {
+    background: #1e2233;
+  }
+  .page-offline-maps .om-listview .panel-header {
+    border-bottom: 0;
+    padding-bottom: 4px;
+  }
+  .om-dircard {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: calc(100% - 24px);
+    margin: 6px 12px 4px;
+    padding: 14px;
+    border: 0;
+    border-radius: 20px;
+    color: #fff;
+    text-align: left;
+    font: inherit;
+    background: radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 50%), linear-gradient(135deg, #2563eb, #7c3aed);
+    box-shadow: 0 16px 30px -16px rgba(79, 70, 229, 0.9);
+    cursor: pointer;
+  }
+  .om-dircard:active {
+    transform: scale(0.98);
+  }
+  .om-dircard-ico {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .om-dircard-text strong {
+    display: block;
+    font-size: 15.5px;
+  }
+  .om-dircard-text small {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    opacity: 0.88;
+  }
+  .om-dircard-go {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: #fff;
+    color: #4f46e5;
+  }
+  /* the map cards: taller, soft shadow; the list is not cut to five rows any more */
+  .page-offline-maps .om-list {
+    --om-row: 66px;
+    gap: 10px;
+    max-height: none;
+    overflow: visible;
+  }
+  .page-offline-maps .om-row {
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 8px 20px -16px rgba(15, 23, 42, 0.5), inset 0 0 0 1px #eceef6;
+  }
+  .page-offline-maps .om-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  .page-offline-maps .om-name {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .page-offline-maps .om-storage {
+    margin: 0 12px;
+    padding: 14px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #eceef6;
+  }
+  :root[data-theme='dark'] .page-offline-maps .om-row,
+  :root[data-theme='dark'] .page-offline-maps .om-storage {
+    background: #1a1d27;
+    box-shadow: inset 0 0 0 1px #2a2e3d;
+  }
+
+  /* Directions in the page (no map): a full-width card, not a bottom sheet */
+  .om-route-slot {
+    padding: 12px;
+  }
+  .om-route-slot .route-panel {
+    position: static;
+    width: auto;
+    max-height: none;
+    border-radius: 20px;
+    box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.5), inset 0 0 0 1px #eceef6;
+    transform: none;
+  }
+}
+@media (max-width: 820px) {
+  /* (beats the Directions bottom-sheet rule for this page) */
+  .page-offline-maps .om-route-slot .route-panel.rp {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    z-index: auto;
+  }
+}

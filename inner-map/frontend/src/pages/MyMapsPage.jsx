@@ -90,6 +90,20 @@ function RowMenu({ name, items }) {
   );
 }
 
+/** True on phone-size screens (follows rotation and resizing). */
+function usePhone() {
+  const query = '(max-width: 820px)';
+  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return undefined;
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return phone;
+}
+
 const totalSize = (r) => (r.size || 0) + Object.values(r.packs || {}).reduce((n, p) => n + (p.size || 0), 0) + (r.routing?.bytes || 0);
 
 export default function MyMapsPage() {
@@ -127,12 +141,58 @@ export default function MyMapsPage() {
   };
   const offline = status === 'offline';
 
+  // Phones: the page is a list of your maps; the map shows only for a route (Directions) or when a
+  // map is opened ("Open", or a search result). Computers keep the map beside the list.
+  const phone = usePhone();
+  const [browse, setBrowse] = useState(false);
+  const mode = nav ? 'nav' : routeOpen ? (routeView.route ? 'route' : 'form') : browse ? 'browse' : 'list';
+  // the map was hidden: once it is on screen again, let it measure its new size, then fit it
+  const fitSoon = (fn) =>
+    setTimeout(() => {
+      mapRef.current?.invalidateSize();
+      fn();
+    }, 120);
+  const fitBox = (b) =>
+    mapRef.current?.fitBounds(
+      [
+        [b.south, b.west],
+        [b.north, b.east],
+      ],
+      { padding: [24, 24] }
+    );
+  const openMap = (bounds) => {
+    setBrowse(true);
+    if (phone) fitSoon(() => fitBox(bounds));
+    else setFitTo({ ...bounds });
+  };
+  // a new route on phones: the page opens at the route card (time, Start navigation) under the map
+  const panelRef = useRef(null);
+  useEffect(() => {
+    if (!phone || mode !== 'route') return undefined;
+    const top = setTimeout(() => panelRef.current?.scrollTo({ top: 0 }), 450);
+    return () => clearTimeout(top);
+  }, [phone, mode, routeView.route]);
+  useEffect(() => {
+    if (!phone || mode !== 'route') return undefined;
+    const t = fitSoon(() => {
+      const g = routeView.route?.geometry;
+      const map = mapRef.current;
+      if (g?.length && map) map.fitBounds(g, { paddingTopLeft: [28, 70], paddingBottomRight: [28, 64], maxZoom: 17 });
+    });
+    return () => clearTimeout(t);
+  }, [phone, mode, routeView.route]);
+
   const pickSearch = (row) => {
     if (!row || row.lat == null) return;
     const label = row.name || row.label || row.title;
     setPlace({ lat: row.lat, lng: row.lng, label });
-    if (row.bounds) setFitTo({ ...row.bounds });
-    else mapRef.current?.setView([row.lat, row.lng], Math.max(mapRef.current.getZoom(), 16));
+    const go = () => {
+      if (row.bounds) fitBox(row.bounds);
+      else mapRef.current?.setView([row.lat, row.lng], Math.max(mapRef.current.getZoom(), 16));
+    };
+    setBrowse(true);
+    if (phone) fitSoon(go);
+    else go();
   };
   const onMapClick = (latlng) => {
     if (!routePick) return;
@@ -233,12 +293,32 @@ export default function MyMapsPage() {
     }
   };
 
+  const routePanel = routeOpen ? (
+    <RoutePanel
+      initialEnd={place ? { lat: place.lat, lng: place.lng, label: place.label } : null}
+      userId={user.id}
+      pick={routePick}
+      setPick={setRoutePick}
+      picked={routePicked}
+      onResult={showRoute}
+      onFocusPoint={(p) => mapRef.current?.setView([p.lat, p.lng], Math.max(mapRef.current.getZoom(), 16))}
+      onStartNavigation={(n) => {
+        setNav(n);
+        setNavFollow(true);
+        setNavDone(0);
+        setRouteView((v) => ({ ...v, route: n.route }));
+        if (position && mapRef.current) mapRef.current.setView([position.lat, position.lng], Math.max(mapRef.current.getZoom(), 17));
+      }}
+      onClose={closeRoute}
+    />
+  ) : null;
+
   const localServerIds = new Set(regions.map((r) => r.serverId).filter(Boolean));
   const elsewhere = (serverMaps || []).filter((m) => !localServerIds.has(m.id));
   const usedPct = storage?.quota ? Math.round((storage.usage / storage.quota) * 100) : null;
 
   return (
-    <div className="workspace page-offline-maps">
+    <div className={`workspace page-offline-maps om-mode-${phone ? mode : 'desk'}`}>
       <div className="workspace-map">
         <MapView
           className="map-fill"
@@ -251,7 +331,10 @@ export default function MyMapsPage() {
           endpoints={routeOpen && !nav ? routeView.endpoints : nav ? { end: routeView.endpoints?.end || nav.to } : null}
           follow={Boolean(nav) && tracking && navFollow}
           showLocateButton={!nav}
-          onReady={(m) => (mapRef.current = m)}
+          onReady={(m) => {
+            mapRef.current = m;
+            window.__innerMapOffline = m; // diagnostics in the browser console
+          }}
           onClick={onMapClick}
         >
           {nav && (
@@ -307,25 +390,14 @@ export default function MyMapsPage() {
                 </p>
               </section>
             ) : (
-              <RoutePanel
-                initialEnd={place ? { lat: place.lat, lng: place.lng, label: place.label } : null}
-                userId={user.id}
-                pick={routePick}
-                setPick={setRoutePick}
-                picked={routePicked}
-                onResult={showRoute}
-                onFocusPoint={(p) => mapRef.current?.setView([p.lat, p.lng], Math.max(mapRef.current.getZoom(), 16))}
-                onStartNavigation={(n) => {
-                  setNav(n);
-                  setNavFollow(true);
-                  setNavDone(0);
-                  setRouteView((v) => ({ ...v, route: n.route }));
-                  if (position && mapRef.current) mapRef.current.setView([position.lat, position.lng], Math.max(mapRef.current.getZoom(), 17));
-                }}
-                onClose={closeRoute}
-              />
+              !phone && routePanel
             )}
           </div>
+          {phone && (mode === 'browse' || mode === 'route') && (
+            <button type="button" className="om-mapback" onClick={() => (mode === 'route' ? closeRoute() : setBrowse(false))}>
+              <Icon name="chevron" size={15} className="om-mapback-ico" /> Offline maps
+            </button>
+          )}
           {routePick && (
             <div className="map-hint">
               Click the map to set the {routePick === 'start' ? 'start' : 'destination'}{' '}
@@ -337,7 +409,18 @@ export default function MyMapsPage() {
         </MapView>
       </div>
 
-      <aside className="workspace-panel">
+      <aside className="workspace-panel" ref={panelRef}>
+        {phone && routePanel && <div className="om-route-slot">{routePanel}</div>}
+        <div className="om-listview">
+        {phone && (
+          <div className="om-top">
+            <div className="omx omx-static">
+              <div className="omx-search-box">
+                <SearchBox variant="offline" autoPick placeholder={offline ? 'Search your offline maps' : 'Search any city or place'} onSelect={pickSearch} />
+              </div>
+            </div>
+          </div>
+        )}
         <header className="panel-header row between">
           <div>
             <h1>Offline maps</h1>
@@ -350,6 +433,21 @@ export default function MyMapsPage() {
             </Link>
           )}
         </header>
+
+        {phone && (
+          <button type="button" className="om-dircard" onClick={() => setRouteOpen(true)}>
+            <span className="om-dircard-ico" aria-hidden="true">
+              <Icon name="route2" size={22} />
+            </span>
+            <span className="om-dircard-text">
+              <strong>Directions</strong>
+              <small>Routes from your downloaded road data</small>
+            </span>
+            <span className="om-dircard-go" aria-hidden="true">
+              <Icon name="arrowRight" size={18} />
+            </span>
+          </button>
+        )}
 
         {message && (
           <Alert tone={message.tone} onClose={() => setMessage(null)}>
@@ -392,7 +490,7 @@ export default function MyMapsPage() {
                         : STATUS_LABEL[r.status] || r.status;
                 const noRoads = r.status === 'completed' && r.routing?.status !== 'completed' && r.routing?.status !== 'downloading';
                 const items = [
-                  { label: 'Show on map', icon: 'map', onClick: () => setFitTo({ ...r.bounds }) },
+                  { label: 'Show on map', icon: 'map', onClick: () => openMap(r.bounds) },
                   ...(running
                     ? [
                         { label: 'Pause', icon: 'stop', onClick: () => pauseDownload(r.id) },
@@ -407,7 +505,7 @@ export default function MyMapsPage() {
                 ];
                 return (
                   <li key={r.id} className={`om-row st-${r.status}`}>
-                    <button type="button" className="om-main" onClick={() => setFitTo({ ...r.bounds })} title={`Show ${r.name} on the map`}>
+                    <button type="button" className="om-main" onClick={() => openMap(r.bounds)} title={`Show ${r.name} on the map`}>
                       <span className="om-icon" aria-hidden="true">
                         <Icon name="map" size={16} />
                       </span>
@@ -416,6 +514,9 @@ export default function MyMapsPage() {
                         {noRoads && <small className="om-noroads">No road data - directions won’t work offline</small>}
                       </span>
                       <span className="om-size">{side}</span>
+                    </button>
+                    <button type="button" className="om-open" onClick={() => openMap(r.bounds)} aria-label={`Open ${r.name}`}>
+                      Open
                     </button>
                     <RowMenu name={r.name} items={items} />
                     {r.status === 'downloading' && <span className="om-progress" style={{ width: `${pct}%` }} aria-hidden="true" />}
@@ -476,6 +577,7 @@ export default function MyMapsPage() {
             </ul>
           </section>
         )}
+        </div>
       </aside>
     </div>
   );

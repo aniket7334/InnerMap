@@ -18,7 +18,7 @@ import MapView from '../maps/MapView';
 import RoutePanel from '../components/RoutePanel';
 import Icon from '../components/Icon';
 import { CATEGORY_COLOURS, LABEL_FILTER_CATEGORIES, categoryLabel, categoryOf, kindLabel } from '../search/categories';
-import GpsStatus, { GpsStartupPrompt } from '../components/GpsStatus';
+import { GpsStartupPrompt } from '../components/GpsStatus';
 import MeasurePanel from '../components/MeasurePanel';
 import NavigationView from '../components/NavigationView';
 import { pickOfflineArea, rememberArea, usableMaps } from '../offline/offlineStart';
@@ -424,7 +424,7 @@ export default function MapPage() {
               <Icon name="directions" size={20} /> <span className="ctrl-label">Directions</span>
             </button>
           </div>
-          {offlineNow && offlineMaps.length > 0 && !routeOpen && !measure && (
+          {offlineNow && (offlineMaps.length > 1 || (picked?.inside === false && position)) && !routeOpen && !measure && (
             <div className="offline-areas" role="region" aria-label="Your downloaded maps">
               {picked?.inside === false && position && (
                 <p className="offline-areas-note">
@@ -647,7 +647,7 @@ export default function MapPage() {
             }}
           />
         )}
-        <GpsStatus onLocate={locate} />
+        {/* GPS read-out card (Last known location / Live GPS): paused for now */}
         {startupPrompt && (
           <GpsStartupPrompt
             onAllow={() => {

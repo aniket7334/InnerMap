@@ -156,10 +156,6 @@ export function GpsStartupPrompt({ onAllow, onDismiss }) {
     <div className="gps-intro" role="dialog" aria-labelledby="gps-intro-title">
       <div className="gps-intro-text">
         <strong id="gps-intro-title">Show your location on the map?</strong>
-        <span>
-          Inner Map uses your device’s GPS to centre the map on you and for directions. It works without internet. Your browser will ask for
-          permission.
-        </span>
       </div>
       <div className="gps-intro-actions">
         <button type="button" className="btn btn-primary" onClick={onAllow}>

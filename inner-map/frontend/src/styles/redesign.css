@@ -3490,3 +3490,37 @@ a {
   :root .map-workspace .gps-readout .gps-sub .gps-coords { display: none; }
   :root .map-workspace .gps-readout .gps-age::before { content: ''; }
 }
+
+/* ---------- Settings: empty ---------- */
+.settings-empty { display: grid; place-items: center; min-height: 60vh; }
+.settings-empty-card { text-align: center; display: grid; justify-items: center; gap: 8px; padding: 32px 24px; }
+.settings-empty-icon {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 12px 24px -12px rgba(79, 70, 229, 0.7);
+}
+.settings-empty-card h1 { margin: 8px 0 0; font-size: 20px; }
+.settings-empty-card p { margin: 0; color: var(--text-2, #64748b); }
+
+/* ---------- Phones: everything a little smaller (text, buttons, bars, cards) ----------
+   CSS zoom on the interface layers only; the 2D map and the 3D globe stay at full size, so
+   touches on them stay exact. */
+@media (max-width: 820px) {
+  .toolbar,
+  .bottom-nav,
+  .more-sheet,
+  .confirm-dialog,
+  .main > .page,
+  .workspace-panel,
+  .map-view > :not(.leaflet-container):not(.map-locate-btn),
+  .earth-header,
+  .earth-explore-wrap,
+  .earth-explore-fab,
+  .earth-style,
+  .earth-controls,
+  .earth-status,
+  .oc-sheet { zoom: 0.88; }
+}
+@media (max-width: 820px) {
+  /* locate button under the map's +/- box (not hidden behind it) */
+  :root .map-locate-btn { top: 100px; }
+}

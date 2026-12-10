@@ -10,6 +10,15 @@ import { currentTheme, setTheme } from '../theme';
 import { MOBILE, MORE_EXTRA, NAV, SECONDARY, STATUS_TEXT } from '../layouts/navItems';
 import Icon from './Icon';
 
+// More sheet tiles: one colour each (icon tile tint)
+const TILE_COLOR = {
+  Overview: '#2563eb',
+  'Account & history': '#7c3aed',
+  Settings: '#0891b2',
+  Help: '#f59e0b',
+  About: '#10b981',
+};
+
 export default function MobileBottomNav({ className = '' }) {
   const { user, logout } = useAuth();
   const { status } = useConnectivity();
@@ -29,8 +38,7 @@ export default function MobileBottomNav({ className = '' }) {
       ? navigate('/', { state: { openExplore: Date.now() } })
       : navigate('/map', { state: { openDirections: true, offlineStart: { at: Date.now() } } });
   const visible = (item) => !(item.online && offline) && !(item.onlyWhenOpen && pathname !== item.to);
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
+  const chooseTheme = (next) => {
     setTheme(next);
     setThemeState(next);
   };
@@ -83,43 +91,69 @@ export default function MobileBottomNav({ className = '' }) {
       {moreOpen && (
         <>
           <div className="sheet-backdrop" onClick={() => setMoreOpen(false)} aria-hidden="true" />
-          <div className="more-sheet" role="dialog" aria-label="More">
+          <div className="more-sheet more-premium" role="dialog" aria-label="More">
             <span className="sheet-handle" aria-hidden="true" />
-            {[...NAV.filter((n) => !MOBILE.some((m) => m.to === n.to)), ...SECONDARY].filter(visible).map((item) => (
-              <NavLink key={item.label} to={item.to} state={item.state} className="nav-item">
-                <Icon name={item.icon} size={18} />
-                <span>{item.label}</span>
-              </NavLink>
-            ))}
-            {MORE_EXTRA.map((item) => (
-              <button key={item.label} type="button" className="nav-item" onClick={() => {
-                  setMoreOpen(false);
-                  navigate(item.to, { state: { ...item.state, at: Date.now() } });
-                }}>
-                <Icon name={item.icon} size={18} />
-                <span>{item.label}</span>
-              </button>
-            ))}
-            <div className="sheet-status">
-              <span className={`status-pill conn-${status}`}>
-                <span className="dot" /> {STATUS_TEXT[status]}
-              </span>
-              <span className="muted small">Map: {provider.label}</span>
-              <button type="button" className="icon-btn theme-toggle" onClick={toggleTheme} aria-label="Switch appearance">
-                <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
-              </button>
+
+            {/* top card: who, connection, map, and light / dark */}
+            <div className="more-top">
+              <div className="more-who">
+                <span className="more-avatar" aria-hidden="true">{(user?.name || 'G').trim().charAt(0).toUpperCase()}</span>
+                <span className="more-who-text">
+                  <strong>{user?.name || 'Guest'}</strong>
+                  <small>
+                    <span className={`more-conn conn-${status}`}><span className="dot" /> {STATUS_TEXT[status]}</span>
+                    <span className="more-map">· {provider.label}</span>
+                  </small>
+                </span>
+              </div>
+              <div className="more-theme" role="radiogroup" aria-label="Appearance">
+                {[
+                  ['light', 'sun', 'Light'],
+                  ['dark', 'moon', 'Dark'],
+                ].map(([id, icon, label]) => (
+                  <button key={id} type="button" role="radio" aria-checked={theme === id} className={theme === id ? 'on' : ''} onClick={() => chooseTheme(id)}>
+                    <Icon name={icon} size={16} />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
+
+            <div className="more-grid">
+              {[...NAV.filter((n) => !MOBILE.some((m) => m.to === n.to)), ...SECONDARY].filter(visible).map((item) => (
+                <NavLink key={item.label} to={item.to} state={item.state} className="more-tile" style={{ '--c': TILE_COLOR[item.label] || '#4f46e5' }}>
+                  <span className="more-tile-icon"><Icon name={item.icon} size={20} /></span>
+                  <span>{item.label === 'Account & history' ? 'Account' : item.label}</span>
+                </NavLink>
+              ))}
+              {MORE_EXTRA.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  className="more-tile"
+                  style={{ '--c': TILE_COLOR[item.label] || '#4f46e5' }}
+                  onClick={() => {
+                    setMoreOpen(false);
+                    navigate(item.to, { state: { ...item.state, at: Date.now() } });
+                  }}
+                >
+                  <span className="more-tile-icon"><Icon name={item.icon} size={20} /></span>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+
             {user && (
               <button
                 type="button"
-                className="nav-item"
+                className="more-logout"
                 onClick={() => {
                   logout();
                   navigate('/login');
                 }}
               >
-                <Icon name="logout" size={18} />
-                <span>Log out ({user.name})</span>
+                <Icon name="logout" size={17} />
+                <span>Log out</span>
               </button>
             )}
           </div>

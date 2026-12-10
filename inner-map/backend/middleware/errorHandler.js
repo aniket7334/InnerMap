@@ -34,7 +34,9 @@ function errorHandler(err, _req, res, _next) {
   }
   const status = err.status || 500;
   if (status >= 500) console.error(err);
-  const body = { message: status >= 500 ? 'Internal server error' : err.message };
+  // Unexpected 5xx errors stay generic; an HttpError thrown on purpose (e.g. 503 "not available yet")
+  // keeps its message, which was written for the user.
+  const body = { message: status >= 500 && !(err instanceof HttpError) ? 'Internal server error' : err.message };
   if (err.details) body.errors = err.details;
   return res.status(status).json(body);
 }

@@ -68,7 +68,7 @@ module.exports = {
     secret: process.env.JWT_SECRET,
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   },
-  // The website address, for links in emails (password reset): e.g. https://inner-map.vercel.app
+  // The website address, for links in emails (password reset): e.g. https://inner-map-mu.vercel.app
   appUrl: (process.env.APP_URL || 'http://localhost:5173').replace(/\/+$/, ''),
   // Outgoing email (password reset). Any SMTP service works, e.g. Gmail with an app password:
   // SMTP_HOST=smtp.gmail.com SMTP_PORT=465 SMTP_USER=you@gmail.com SMTP_PASS=<app password>

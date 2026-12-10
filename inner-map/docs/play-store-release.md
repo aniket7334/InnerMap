@@ -113,16 +113,16 @@ These are built into the app. Switch them on as follows **before** submitting:
 
 | What | Where | Play Console field |
 |---|---|---|
-| Privacy policy | `https://<your website>/privacy-policy` (also linked from Log in, Create account, Settings → About, Account → Privacy) | App content → **Privacy policy** |
+| Privacy policy | `https://inner-map-mu.vercel.app/privacy-policy` (also linked from Log in, Create account, Settings → About, Account → Privacy) | App content → **Privacy policy** |
 | Delete account in the app | Account → Privacy → **Delete account** (type DELETE to confirm). Deletes the account and everything saved with it on the server, then clears InnerMap's data on the phone | App content → **Data deletion** → "in the app" |
-| Delete account on the web | `https://<your website>/delete-account` (log in, then confirm) | App content → **Data deletion** → web link |
+| Delete account on the web | `https://inner-map-mu.vercel.app/delete-account` (log in, then confirm) | App content → **Data deletion** → web link |
 | Forgot password | Log in → **Forgot password?** → an email with a link to `/reset-password` (works for 1 hour, once) | - |
 
 **a) Settings on the hosted server (Render → your service → Environment).** Password reset needs email:
 
 | Variable | Value |
 |---|---|
-| `APP_URL` | the website address, e.g. `https://inner-map.vercel.app` (the link in the email opens it) |
+| `APP_URL` | the website address, e.g. `https://inner-map-mu.vercel.app` (the link in the email opens it) |
 | `SMTP_HOST` | e.g. `smtp.gmail.com` |
 | `SMTP_PORT` | `465` for Gmail |
 | `SMTP_USER` | the sending address, e.g. your Gmail address |

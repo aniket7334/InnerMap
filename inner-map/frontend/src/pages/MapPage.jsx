@@ -421,17 +421,11 @@ export default function MapPage() {
               }}
               aria-expanded={routeOpen}
             >
-              <Icon name="route2" size={17} /> <span className="ctrl-label">Directions</span>
+              <Icon name="directions" size={20} /> <span className="ctrl-label">Directions</span>
             </button>
           </div>
           {offlineNow && offlineMaps.length > 0 && !routeOpen && !measure && (
             <div className="offline-areas" role="region" aria-label="Your downloaded maps">
-              <div className="offline-areas-head">
-                <Icon name="wifiOff" size={15} />
-                <span>
-                  <strong>{status === 'limited' ? 'No internet' : 'Offline'}</strong> · showing your downloaded maps
-                </span>
-              </div>
               {picked?.inside === false && position && (
                 <p className="offline-areas-note">
                   You are {formatDistance(picked.meters)} outside your offline maps. The nearest is {picked.region.name}.
@@ -635,15 +629,6 @@ export default function MapPage() {
             setPoiFilter={setPoiFilter}
           />
         </div>
-        <button
-          type="button"
-          className={`map-download-btn ${nav ? 'hidden-while-nav' : ''}`}
-          onClick={downloadView}
-          title="Download this area for offline use"
-          aria-label="Download this area for offline use"
-        >
-          <Icon name="download" size={18} />
-        </button>
 
         {/* bottom-left: GPS read-out */}
         {placeCard && (

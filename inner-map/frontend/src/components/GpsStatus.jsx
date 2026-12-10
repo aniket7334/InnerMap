@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { useLocation } from '../hooks/LocationContext';
 import { formatCoord, formatDistance } from '../maps/geo';
+import Icon from './Icon';
 
 export function formatAge(ms) {
   if (ms == null) return '';
@@ -51,7 +52,7 @@ export default function GpsStatus({ onLocate }) {
   let label;
   if (state === 'live') label = 'Live GPS';
   else if (state === 'locating') label = errorType === 'timeout' ? PROBLEM_TITLE.timeout : 'Finding your location…';
-  else if (state === 'last-known') label = 'Last known';
+  else if (state === 'last-known') label = 'Last known location';
   else if (state === 'off') label = 'Location off';
   else label = PROBLEM_TITLE[state];
 
@@ -60,17 +61,26 @@ export default function GpsStatus({ onLocate }) {
       <div className="gps-readout-row">
         <button type="button" className="gps-readout-main" onClick={() => setOpen((o) => !o)} aria-expanded={open} title="GPS details">
           {state === 'locating' ? <span className="gps-spinner" aria-hidden="true" /> : <span className={`dot ${state === 'live' ? 'dot-gps' : problem ? 'dot-failed' : ''}`} />}
-          <span className="gps-state">{label}</span>
-          {position && state !== 'locating' && (
-            <span className="mono gps-coords">
-              {formatCoord(position.lat, 6)}, {formatCoord(position.lng, 6)}
+          {/* phones: a coloured icon tile, the state as a title, the position and age under it */}
+          <span className="gps-ico" aria-hidden="true">
+            <Icon name={problem ? 'info' : 'crosshair'} size={18} />
+          </span>
+          <span className="gps-text">
+            <span className="gps-state">{label}</span>
+            <span className="gps-sub">
+              {position && state !== 'locating' && (
+                <span className="mono gps-coords">
+                  {formatCoord(position.lat, 6)}, {formatCoord(position.lng, 6)}
+                </span>
+              )}
+              {position?.accuracy && (state === 'live' || state === 'last-known') ? (
+                <span className={`acc acc-${quality}`} title={QUALITY_TEXT[quality]}>
+                  ± {formatDistance(position.accuracy)}
+                </span>
+              ) : null}
+              {state === 'last-known' && ageMs != null && <span className="gps-age">{formatAge(ageMs)}</span>}
             </span>
-          )}
-          {position?.accuracy && (state === 'live' || state === 'last-known') ? (
-            <span className={`acc acc-${quality}`} title={QUALITY_TEXT[quality]}>
-              ± {formatDistance(position.accuracy)}
-            </span>
-          ) : null}
+          </span>
         </button>
         {(problem || state === 'off' || state === 'last-known') && state !== 'insecure' && state !== 'unsupported' && (
           <button type="button" className="gps-action" onClick={onLocate}>

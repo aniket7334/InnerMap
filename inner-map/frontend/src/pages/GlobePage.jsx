@@ -1728,26 +1728,32 @@ export default function GlobePage() {
                 {initials}
               </button>
               {accountOpen && (
-                <div className="earth-menu-list earth-account-menu" role="menu">
-                  <div className="earth-account-head">
-                    <strong>{user.name}</strong>
-                    <span>{user.email}</span>
+                <div className="earth-menu-list earth-account-menu acc-menu" role="menu">
+                  <div className="acc-menu-head">
+                    <span className="acc-menu-avatar" aria-hidden="true">{initials}</span>
+                    <span className="acc-menu-who">
+                      <strong>{user.name}</strong>
+                      <span>{user.email}</span>
+                    </span>
                   </div>
-                  {[
-                    ['/my-maps', 'Offline maps'],
-                    ['/dashboard', 'Overview'],
-                    ['/settings', 'Settings'],
-                    ['/profile', 'Account & history'],
-                  ].map(([to, label]) => (
-                    <button key={to} type="button" role="menuitem" onClick={() => navigate(to)}>
-                      <span className="earth-menu-check" />
-                      <span className="earth-menu-label">{label}</span>
-                    </button>
-                  ))}
-                  <hr />
-                  <button type="button" role="menuitem" onClick={() => { logout(); navigate('/login'); }}>
-                    <span className="earth-menu-check" />
-                    <span className="earth-menu-label">Log out</span>
+                  <div className="acc-menu-items">
+                    {[
+                      ['/my-maps', 'Offline maps', 'layers', '#2563eb'],
+                      ['/profile', 'Account & history', 'user', '#7c3aed'],
+                      ['/settings', 'Settings', 'settings', '#0891b2'],
+                    ].map(([to, label, icon, color]) => (
+                      <button key={to} type="button" role="menuitem" className="acc-menu-item" style={{ '--c': color }} onClick={() => navigate(to)}>
+                        <span className="acc-menu-ico" aria-hidden="true">
+                          <Icon name={icon} size={17} />
+                        </span>
+                        <span className="acc-menu-label">{label}</span>
+                        <Icon name="chevron" size={15} className="acc-menu-chev" />
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" role="menuitem" className="acc-menu-logout" onClick={() => { logout(); navigate('/login'); }}>
+                    <Icon name="logout" size={16} />
+                    <span>Log out</span>
                   </button>
                 </div>
               )}

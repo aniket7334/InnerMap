@@ -28,9 +28,26 @@ const proxyTo = (target) => ({
   '/globe-data': { target, changeOrigin: true },
 });
 
+// App version for More > About: "1.0.<number of git commits>", the same number the Android build
+// uses as its versionName. Hosts that clone only the last commit (shallow) cannot count, so
+// they show "1.0".
+function appVersion() {
+  try {
+    const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+    if (git('rev-parse', '--is-shallow-repository') === 'true') return '1.0';
+    return `1.0.${git('rev-list', '--count', 'HEAD')}`;
+  } catch {
+    return '1.0';
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const proxy = proxyTo(loadEnv(mode, process.cwd(), '').DEV_PROXY_TARGET || 'http://localhost:5000');
   return {
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion()),
+    __APP_BUILT__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+  },
   plugins: [react(), cesiumAssets()],
   server: {
     port: 5173,

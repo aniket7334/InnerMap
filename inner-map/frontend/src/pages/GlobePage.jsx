@@ -1664,7 +1664,7 @@ export default function GlobePage() {
       label: 'Help',
       items: [
         { label: 'Mouse and keyboard controls', onClick: () => setDialog('help') },
-        { label: 'About InnerMap Earth and data sources', onClick: () => setDialog('about') },
+        { label: 'About InnerMap', onClick: () => setDialog('about') },
         { label: 'Welcome page', onClick: () => navigate('/welcome') },
       ],
     },
@@ -2113,42 +2113,25 @@ export default function GlobePage() {
       )}
       {dialog === 'about' && (
         <div className="confirm-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setDialog(null)}>
-          <div className="confirm-dialog earth-dialog" role="dialog" aria-labelledby="earth-about-title">
-            <h2 id="earth-about-title">About InnerMap Earth</h2>
-            <p>A 3D globe built with CesiumJS. No Cesium ion and no Google services are used.</p>
-            <ul className="earth-about-list">
-              <li>
-                <strong>Whole Earth:</strong> Natural Earth II imagery (public domain), stored with the app - works offline. About 20 km per pixel.
-              </li>
-              <li>
-                <strong>Satellite:</strong> {SATELLITE_SOURCE.label} ({SATELLITE_SOURCE.resolution || 'imagery'}). {SATELLITE_SOURCE.licenceNote}
-                {HIRES_IMAGERY_SOURCE && ` Close up and online: ${HIRES_IMAGERY_SOURCE.label} (about 0.3-1 m per pixel in cities; online viewing only, never stored).`}
-              </li>
-              <li>
-                <strong>Roads and names:</strong> © OpenStreetMap contributors · Protomaps, from the Inner Map server or your downloaded areas.
-              </li>
-              <li>
-                <strong>Towns, villages, buildings and streets:</strong> OpenStreetMap names (© OpenMapTiles © OpenStreetMap contributors, via OpenFreeMap) as you zoom in, online. Offline: towns and villages from GeoNames (CC BY 4.0) for the areas you have viewed.
-              </li>
-              <li>
-                <strong>Photos:</strong> famous places from Wikidata, photos from Wikimedia Commons (each credited with its author and licence). Online only - only the centre of your view is sent to Wikidata to find them.
-              </li>
-              <li>
-                <strong>Search, places and routes:</strong> © OpenStreetMap contributors (search by Nominatim, routes by OSRM or from your downloaded road data). Facts and photos: Wikipedia, Wikidata, Wikimedia Commons.
-              </li>
-              <li>
-                <strong>Weather:</strong> Open-Meteo.com (CC BY 4.0), online only.
-              </li>
-              <li>
-                <strong>Offline files:</strong>{' '}
-                {offline.ready ? `stored on this device (${formatBytes(offline.bytes || 0)}).` : offline.supported ? 'not stored yet - kept automatically while online.' : 'this browser cannot store them.'}
-              </li>
-            </ul>
-            <div className="confirm-actions">
-              <button type="button" className="btn btn-primary" onClick={() => setDialog(null)}>
-                Close
-              </button>
+          <div className="confirm-dialog earth-dialog about-box" role="dialog" aria-labelledby="earth-about-title">
+            <button type="button" className="about-close" aria-label="Close" onClick={() => setDialog(null)}>
+              <Icon name="close" size={18} />
+            </button>
+            <div className="about-hero">
+              <img src="/icons/logo.svg" alt="" width="72" height="72" />
+              <h2 id="earth-about-title">InnerMap</h2>
+              <span className="about-version">Version {__APP_VERSION__}</span>
             </div>
+            <p className="about-text">
+              InnerMap is your map of the whole world – a 3D Earth, street maps and directions in one app.
+              Download the places you need and search, explore and find your way even without internet.
+            </p>
+            <ul className="about-points">
+              <li><Icon name="globe" size={18} /><span>3D Earth with satellite and street views</span></li>
+              <li><Icon name="download" size={18} /><span>Offline maps, search and directions</span></li>
+              <li><Icon name="shield" size={18} /><span>Your travel history stays on your device</span></li>
+            </ul>
+            <p className="about-foot">© {new Date().getFullYear()} InnerMap · Updated {__APP_BUILT__}</p>
           </div>
         </div>
       )}

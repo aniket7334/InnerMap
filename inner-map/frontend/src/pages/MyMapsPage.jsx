@@ -480,7 +480,6 @@ export default function MyMapsPage() {
           {regions.length === 0 ? (
             <div className="empty">
               <p>No offline maps yet.</p>
-              <p className="small">Download an area while you are online to use it without internet.</p>
               {status !== 'offline' && (
                 <Link to="/download" className="btn btn-primary btn-sm">
                   Download an area

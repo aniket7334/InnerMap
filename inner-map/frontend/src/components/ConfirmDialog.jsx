@@ -3,6 +3,7 @@
 // dialogs" section scale). Usage:
 //   if (!(await confirmDialog({ message: 'Delete this?', confirmLabel: 'Delete', danger: true }))) return;
 import { useEffect, useRef, useState } from 'react';
+import Icon from './Icon';
 
 let show = null; // set by the mounted <ConfirmHost />
 
@@ -59,7 +60,12 @@ export function ConfirmHost() {
   if (!req) return null;
   return (
     <div className="confirm-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close(false)}>
-      <div className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <div className={`confirm-dialog ${req.danger ? 'is-danger' : ''}`} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        {req.danger && (
+          <span className="confirm-icon" aria-hidden="true">
+            <Icon name="trash" size={22} />
+          </span>
+        )}
         <h2 id="confirm-title">{req.title || 'Please confirm'}</h2>
         <p id="confirm-message">{req.message}</p>
         <div className="confirm-actions">

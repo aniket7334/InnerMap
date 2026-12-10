@@ -2778,3 +2778,189 @@ a {
     z-index: auto;
   }
 }
+
+/* =====================================================================
+   Directions panel: premium look (form, place suggestions, Recent, Find nearby)
+   ":root .route-panel.rp" outranks directions.css, which loads later.
+   ===================================================================== */
+:root .route-panel.rp .rp-card {
+  border-radius: 22px;
+  box-shadow: 0 18px 40px -26px rgba(30, 27, 75, 0.55), 0 0 0 1px rgba(99, 102, 241, 0.08);
+}
+:root .route-panel.rp .rp-head { padding: 12px 10px 8px 14px; }
+:root .route-panel.rp .rp-title { gap: 11px; font-size: calc(var(--fs-md) * 1.12); font-weight: 800; letter-spacing: -0.01em; }
+:root .route-panel.rp .rp-title > svg {
+  width: 36px; height: 36px; padding: 8px; flex: none;
+  border-radius: 12px; color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  box-shadow: 0 8px 16px -8px rgba(76, 29, 149, 0.8);
+}
+:root .route-panel.rp .mode-badge {
+  border-radius: 99px; padding: 4px 11px; font-weight: 700; font-size: var(--fs-xs);
+  background: rgba(99, 102, 241, 0.1); color: #4f46e5; border: 1px solid rgba(99, 102, 241, 0.18);
+}
+:root .route-panel.rp .rp-head .icon-btn { border-radius: 12px; width: 34px; height: 34px; }
+
+/* from / to: one soft card holding both fields */
+:root .route-panel.rp .rp-fields {
+  margin: 4px 12px 0; padding: 12px 52px 12px 38px; gap: 10px;
+  border-radius: 18px; background: var(--surface-2);
+  border: 1px solid rgba(99, 102, 241, 0.1);
+}
+:root .route-panel.rp .rp-line { left: 19px; top: 34px; bottom: 34px; border-left: 2px dashed rgba(99, 102, 241, 0.35); }
+:root .route-panel.rp .rp-field .place-field-row input {
+  height: 46px; border-radius: 14px; background: var(--surface);
+  border: 1px solid var(--border); font-weight: 600;
+  box-shadow: 0 4px 10px -8px rgba(15, 23, 42, 0.35);
+}
+:root .route-panel.rp .rp-field .place-field-row input:focus {
+  border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16);
+}
+:root .route-panel.rp .rp-pick.icon-btn { width: 46px; height: 46px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); color: #4f46e5; }
+:root .route-panel.rp .rp-field > .rp-marker { top: 23px; }
+:root .route-panel.rp .rp-marker-start { border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15); }
+:root .route-panel.rp .rp-marker-end { background: linear-gradient(135deg, #f43f5e, #e11d48); box-shadow: 0 3px 8px -2px rgba(225, 29, 72, 0.6); }
+:root .route-panel.rp .rp-swap {
+  right: 8px; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--surface); color: #4f46e5;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  box-shadow: 0 6px 14px -8px rgba(76, 29, 149, 0.7);
+}
+
+/* travel modes */
+:root .route-panel.rp .rp-modes { margin: 12px 12px 0; gap: 8px; }
+:root .route-panel.rp .rp-modes button { border-radius: 16px; min-height: 64px; font-weight: 600; }
+:root .route-panel.rp .rp-modes button:not(.on) { background: var(--surface); }
+:root .route-panel.rp .rp-modes.rp-modes button.on { box-shadow: 0 10px 20px -12px rgba(76, 29, 149, 0.8); }
+
+/* buttons + note */
+:root .route-panel.rp .rp-actions { margin: 12px 12px 0; gap: 8px; }
+:root .route-panel.rp .rp-clear,
+:root .route-panel.rp .rp-pref { border-radius: 99px; font-weight: 600; background: var(--surface-2); border-color: transparent; }
+:root .route-panel.rp .rp-note {
+  margin: 12px 12px 14px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(99, 102, 241, 0.06); color: var(--text-2);
+  font-size: var(--fs-xs); line-height: 1.45;
+}
+
+/* place suggestions under the From / To fields */
+:root .route-panel.rp .suggest {
+  right: 0; margin-top: 6px; padding: 6px; max-height: 300px;
+  border-radius: 18px; border: 1px solid rgba(99, 102, 241, 0.14);
+  box-shadow: 0 22px 44px -22px rgba(30, 27, 75, 0.6);
+}
+:root .route-panel.rp .suggest button {
+  gap: 11px; padding: 9px 10px; border-radius: 12px; min-height: 48px;
+  font-weight: 600; font-size: var(--fs-sm);
+}
+:root .route-panel.rp .suggest button:hover,
+:root .route-panel.rp .suggest button:focus-visible { background: rgba(99, 102, 241, 0.08); }
+:root .route-panel.rp .suggest button > svg {
+  width: 32px; height: 32px; padding: 8px; flex: none; border-radius: 10px;
+  background: rgba(99, 102, 241, 0.1); color: #4f46e5;
+}
+:root .route-panel.rp .suggest button:first-child > svg { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+:root .route-panel.rp .suggest-meta { font-weight: 500; }
+:root .route-panel.rp .suggest-search { margin-top: 4px; justify-content: center; font-weight: 700; border-radius: 12px !important; border-top: 0 !important; background: rgba(99, 102, 241, 0.06) !important; }
+
+/* Recent + Find nearby */
+:root .route-panel.rp .rp-explore { padding: 16px 14px 18px; }
+:root .route-panel.rp .rp-h3,
+:root .route-panel.rp .rp-section-head h3 {
+  font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+:root .route-panel.rp .rp-list { gap: 8px; display: flex; flex-direction: column; }
+:root .route-panel.rp .rp-list button {
+  gap: 12px; padding: 10px 12px; border-radius: 16px;
+  background: var(--surface-2); border: 1px solid transparent;
+}
+:root .route-panel.rp .rp-list button:hover { border-color: rgba(99, 102, 241, 0.2); background: rgba(99, 102, 241, 0.06); }
+:root .route-panel.rp .rp-recent .rp-muted-icon:first-child {
+  width: 40px; height: 40px; padding: 10px; flex: none; border-radius: 13px;
+  color: #6d28d9; background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(124, 58, 237, 0.16));
+}
+:root .route-panel.rp .rp-recent .rp-muted-icon:last-child {
+  width: 30px; height: 30px; padding: 7px; border-radius: 50%; background: var(--surface); color: #4f46e5;
+}
+:root .route-panel.rp .rp-list-text strong { font-weight: 700; }
+:root .route-panel.rp .rp-list-text small { color: var(--muted); }
+:root .route-panel.rp .rp-recent + .rp-nearby-head { margin-top: 18px; border-top: 0; padding-top: 0; }
+:root .route-panel.rp .rp-grid { gap: 10px; }
+:root .route-panel.rp .rp-cat {
+  padding: 12px 4px 10px; gap: 8px; border-radius: 18px;
+  background: var(--surface-2); border: 1px solid transparent; font-weight: 600;
+}
+:root .route-panel.rp .rp-cat:hover { border-color: color-mix(in srgb, var(--c) 30%, transparent); }
+:root .route-panel.rp .rp-cat .rp-cat-badge {
+  width: 48px; height: 48px; border-radius: 16px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 18%, transparent), color-mix(in srgb, var(--c) 8%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 16%, transparent);
+}
+
+/* ---- Offline maps: red "Clean up storage" + the danger popup ---- */
+:root .om-storage .btn.om-clean {
+  width: 100%; height: 46px; border-radius: 99px; gap: 8px; font-weight: 700;
+  color: #dc2626; background: #fef2f2; border: 1px solid #fecaca;
+}
+:root .om-storage .btn.om-clean:hover { background: #fee2e2; border-color: #fca5a5; }
+:root[data-theme="dark"] .om-storage .btn.om-clean { background: rgba(220, 38, 38, 0.14); border-color: rgba(248, 113, 113, 0.4); color: #f87171; }
+.confirm-dialog.is-danger { text-align: center; border-radius: 24px; padding-top: 26px; }
+.confirm-dialog.is-danger .confirm-icon {
+  display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 12px;
+  border-radius: 18px; color: #dc2626; background: #fee2e2; box-shadow: 0 0 0 6px #fef2f2;
+}
+.confirm-dialog.is-danger .confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.confirm-dialog.is-danger .confirm-actions .btn { height: 46px; border-radius: 99px; font-weight: 700; justify-content: center; }
+.confirm-dialog.is-danger .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); border: 0; color: #fff; box-shadow: 0 10px 20px -10px rgba(220, 38, 38, 0.8); }
+/* suggestion rows: name on top, details underneath */
+:root .route-panel.rp .suggest button { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; row-gap: 1px; align-items: center; }
+:root .route-panel.rp .suggest button > svg { grid-row: span 2; }
+:root .route-panel.rp .suggest-meta { grid-column: 2; margin-left: 0; font-size: var(--fs-xs); color: var(--muted); }
+:root .route-panel.rp .suggest .suggest-search { display: flex; }
+:root .route-panel.rp .rp-fields .suggest { left: -8px; right: -50px; }
+
+/* ---- Offline maps → Directions on phones: one scroll, big form, big in-page suggestions ---- */
+@media (max-width: 820px) {
+  :root .page-offline-maps .om-route-slot .route-panel.rp { overflow: visible; display: flex; flex-direction: column; gap: 12px; }
+  :root .page-offline-maps.om-mode-form .om-route-slot { padding-top: 4px; }
+  :root .page-offline-maps.om-mode-form .om-route-slot .rp-plan { min-height: calc(100dvh - 260px); display: flex; flex-direction: column; }
+  :root .page-offline-maps .om-route-slot .rp-head { padding: 16px 12px 10px 16px; }
+  :root .page-offline-maps .om-route-slot .rp-title { font-size: calc(var(--fs-md) * 1.3); }
+  :root .page-offline-maps .om-route-slot .rp-title > svg { width: 42px; height: 42px; padding: 10px; border-radius: 14px; }
+  :root .page-offline-maps .om-route-slot .rp-fields { margin: 6px 14px 0; padding: 16px 56px 16px 40px; gap: 12px; }
+  :root .page-offline-maps .om-route-slot .rp-field .place-field-row input { height: 56px; border-radius: 16px; font-size: calc(var(--fs-md) * 1.08); }
+  :root .page-offline-maps .om-route-slot .rp-pick.icon-btn { width: 56px; height: 56px; border-radius: 16px; }
+  :root .page-offline-maps .om-route-slot .rp-field > .rp-marker { top: 28px; }
+  :root .page-offline-maps .om-route-slot .rp-modes { margin: 16px 14px 0; gap: 10px; }
+  :root .page-offline-maps .om-route-slot .rp-modes button { min-height: 82px; border-radius: 18px; }
+  :root .page-offline-maps .om-route-slot .rp-actions { margin: 16px 14px 0; }
+  :root .page-offline-maps .om-route-slot .rp-actions > * { height: 56px; }
+  :root .page-offline-maps .om-route-slot .rp-note { margin: 16px 14px 16px; padding: 12px 14px; }
+
+  /* suggestions: part of the page (not a small pop-up), full width, as long as needed */
+  :root .page-offline-maps .om-route-slot .rp-fields .suggest {
+    position: static; left: auto; right: auto;
+    margin: 10px -44px 4px -30px; padding: 8px;
+    max-height: min(62dvh, 560px);
+    border-radius: 20px; box-shadow: 0 18px 36px -24px rgba(30, 27, 75, 0.55);
+  }
+  :root .page-offline-maps .om-route-slot .suggest button { min-height: 64px; padding: 10px 12px; border-radius: 14px; font-size: var(--fs-md); grid-template-columns: 40px minmax(0, 1fr); }
+  :root .page-offline-maps .om-route-slot .suggest button > svg { width: 40px; height: 40px; padding: 11px; border-radius: 13px; }
+  :root .page-offline-maps .om-route-slot .suggest button + button { margin-top: 2px; }
+  :root .page-offline-maps .om-route-slot .suggest-meta { font-size: var(--fs-sm); }
+}
+@media (max-width: 820px) {
+  /* the Directions header stays at the top while the page scrolls or the keyboard is open */
+  :root .page-offline-maps .om-route-slot .rp-plan .rp-head {
+    position: sticky; top: 0; z-index: 6;
+    background: var(--surface); border-radius: 22px 22px 0 0;
+  }
+  :root .page-offline-maps.om-mode-form .workspace-panel { scroll-padding-top: 90px; }
+}
+@media (max-width: 820px) {
+  :root .page-offline-maps .om-route-slot .rp-fields { margin: 6px 12px 0; padding: 16px 52px 16px 36px; }
+  :root .page-offline-maps .om-route-slot .rp-pick.icon-btn { width: 46px; height: 56px; }
+  :root .page-offline-maps .om-route-slot .rp-line { top: 44px; bottom: auto; height: 68px; left: 17px; }
+  :root .page-offline-maps .om-route-slot .rp-swap { top: 61px; bottom: auto; transform: none; right: 8px; }
+  :root .page-offline-maps .om-route-slot .rp-fields .suggest { margin: 10px -40px 4px -26px; }
+}

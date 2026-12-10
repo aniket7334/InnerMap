@@ -165,6 +165,12 @@ export default function MyMapsPage() {
     if (phone) fitSoon(() => fitBox(bounds));
     else setFitTo({ ...bounds });
   };
+  // Directions opened on phones: start at the top, with the Directions header in view
+  useEffect(() => {
+    if (!phone || mode !== 'form') return undefined;
+    const t = setTimeout(() => panelRef.current?.scrollTo({ top: 0 }), 350);
+    return () => clearTimeout(t);
+  }, [phone, mode]);
   // a new route on phones: the page opens at the route card (time, Start navigation) under the map
   const panelRef = useRef(null);
   useEffect(() => {
@@ -275,6 +281,13 @@ export default function MyMapsPage() {
   };
 
   const onCleanup = async () => {
+    const ok = await confirmDialog({
+      title: 'Clean up storage?',
+      message: 'Are you sure you want to delete the unused map data on this device? Your downloaded maps stay.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     const ids = await listAllRegionIds();
     const { removed, freed } = await cleanupOrphanTiles(ids);
     setMessage({
@@ -295,6 +308,7 @@ export default function MyMapsPage() {
 
   const routePanel = routeOpen ? (
     <RoutePanel
+      autoFocusEnd={!phone}
       initialEnd={place ? { lat: place.lat, lng: place.lng, label: place.label } : null}
       userId={user.id}
       pick={routePick}
@@ -541,7 +555,7 @@ export default function MyMapsPage() {
           ) : (
             <p className="muted small">This browser does not report storage usage.</p>
           )}
-          <button className="btn btn-sm om-clean" onClick={onCleanup}>
+          <button type="button" className="btn btn-sm om-clean" onClick={onCleanup}>
             <Icon name="trash" size={14} /> Clean up storage
           </button>
         </section>

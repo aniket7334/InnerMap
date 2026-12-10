@@ -61,6 +61,13 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
   const [results, setResults] = useState({ q: '', items: [], loading: false, error: null });
   const [local, setLocal] = useState({ q: '', items: [] }); // matches in the downloaded maps (works offline)
   const ref = useRef(null);
+  // focus without scrolling: the browser's autoFocus scrolled the Directions header off the top on phones
+  useEffect(() => {
+    if (!autoFocus) return undefined;
+    const t = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 60);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const inputRef = useRef(null);
 
   useEffect(() => setText(value?.label || ''), [value]);
@@ -140,7 +147,6 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
         <input
           ref={inputRef}
           value={text}
-          autoFocus={autoFocus}
           aria-label={label}
           placeholder={marker === 'start' ? 'Choose a starting point' : 'Where to?'}
           onChange={(e) => {
@@ -285,7 +291,7 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
   );
 }
 
-export default function RoutePanel({ userId, pick, setPick, picked, onResult, onFocusPoint, onClose, onStartNavigation, initialEnd = null }) {
+export default function RoutePanel({ userId, pick, setPick, picked, onResult, onFocusPoint, onClose, onStartNavigation, initialEnd = null, autoFocusEnd = true }) {
   const { status } = useConnectivity();
   const { position, locateOnce } = useLocation();
   const { locations } = useSavedLocations(userId);
@@ -537,7 +543,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
                 online={online}
                 offlineRegionIds={indexedIds}
                 onFocusChange={setTyping}
-                autoFocus
+                autoFocus={autoFocusEnd}
               />
               <button type="button" className="rp-swap" onClick={swap} title="Swap start and destination" aria-label="Swap start and destination">
                 <Icon name="swap" size={18} />
@@ -670,6 +676,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
                           <Icon name="clock" size={18} className="rp-muted-icon" />
                           <span className="rp-list-text">
                             <strong>{r.label}</strong>
+                            <small>Recent destination</small>
                           </span>
                           <Icon name="arrowRight" size={16} className="rp-muted-icon" />
                         </button>

@@ -10,10 +10,13 @@ import './typography/fonts';
 import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './layouts/AppLayout';
 import PublicLayout from './layouts/PublicLayout';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import DeleteAccountPage from './pages/DeleteAccountPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import DashboardPage from './pages/DashboardPage';
 import MapPage from './pages/MapPage';
 import DownloadPage from './pages/DownloadPage';
 import MyMapsPage from './pages/MyMapsPage';
@@ -50,6 +53,10 @@ export default function App() {
                 <Route path="/welcome" element={<LandingPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                <Route path="/delete-account" element={<DeleteAccountPage />} />
               </Route>
               <Route
                 element={
@@ -58,7 +65,6 @@ export default function App() {
                   </ProtectedRoute>
                 }
               >
-                <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/map" element={<MapPage />} />
                 <Route path="/download" element={<DownloadPage />} />
                 <Route path="/my-maps" element={<MyMapsPage />} />
@@ -68,6 +74,8 @@ export default function App() {
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>
               <Route path="/home" element={<Navigate to="/" replace />} />
+              {/* the Overview page is gone: old links open the Earth */}
+              <Route path="/dashboard" element={<Navigate to="/" replace />} />
               <Route path="/globe" element={<Navigate to="/" replace />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

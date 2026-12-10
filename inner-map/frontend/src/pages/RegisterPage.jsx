@@ -140,6 +140,9 @@ export default function RegisterPage() {
         <p className="auth2-switch">
           Already registered? <Link to="/login">Log in</Link>
         </p>
+        <p className="auth2-legal">
+          By creating an account you agree to the <Link to="/privacy-policy">privacy policy</Link>.
+        </p>
       </form>
     </AuthShell>
   );

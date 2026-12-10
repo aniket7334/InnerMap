@@ -25,3 +25,21 @@ export async function updateProfile(fields) {
   const { data } = await api.put('/auth/profile', fields);
   return data.user;
 }
+
+/** "Forgot password": the server emails a reset link (same answer whether or not the email exists). */
+export async function forgotPassword(email) {
+  const { data } = await api.post('/auth/forgot-password', { email });
+  return data; // { message }
+}
+
+/** Set a new password with the token from the reset link. */
+export async function resetPassword({ token, password }) {
+  const { data } = await api.post('/auth/reset-password', { token, password });
+  return data; // { message, token, user }
+}
+
+/** Delete the signed-in account and all of its data on the server. */
+export async function deleteAccount() {
+  const { data } = await api.delete('/auth/account', { data: { confirm: 'DELETE' } });
+  return data; // { message }
+}

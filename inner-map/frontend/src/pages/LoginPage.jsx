@@ -61,6 +61,7 @@ export default function LoginPage() {
         {status === 'offline' && (
           <Alert tone="warning">You are offline. Logging in needs a connection once; after that Inner Map opens offline.</Alert>
         )}
+        {location.state?.notice && <Alert tone="success">{location.state.notice}</Alert>}
         <Alert tone="error">{error}</Alert>
 
         <GoogleSignIn mode="signin" onCredential={onGoogle} onError={onGoogleError} disabled={busy} dividerText="or log in with email" />
@@ -83,11 +84,18 @@ export default function LoginPage() {
           }
         />
 
+        <Link to="/forgot-password" className="auth2-forgot">
+          Forgot password?
+        </Link>
+
         <button className="auth2-submit" disabled={busy || !form.email || !form.password}>
           {busy ? 'Logging in…' : 'Log in'}
         </button>
         <p className="auth2-switch">
           New to Inner Map? <Link to="/register">Create an account</Link>
+        </p>
+        <p className="auth2-legal">
+          <Link to="/privacy-policy">Privacy policy</Link>
         </p>
       </form>
     </AuthShell>

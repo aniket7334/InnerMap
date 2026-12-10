@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import StatusBadge from '../components/StatusBadge';
+import Icon from '../components/Icon';
 
 export default function PublicLayout() {
   const { isAuthenticated } = useAuth();
@@ -14,16 +15,19 @@ export default function PublicLayout() {
         <nav className="public-nav">
           <StatusBadge />
           {isAuthenticated ? (
-            <Link to="/dashboard" className="btn btn-primary btn-sm">
-              Open app
+            <Link to="/" className="pub-btn pub-btn-primary">
+              <Icon name="globe" size={16} />
+              <span>Open app</span>
             </Link>
           ) : (
             <>
-              <Link to="/login" className="btn btn-ghost btn-sm">
-                Log in
+              <Link to="/login" className="pub-btn pub-btn-ghost">
+                <Icon name="user" size={15} />
+                <span>Log in</span>
               </Link>
-              <Link to="/register" className="btn btn-primary btn-sm">
-                Create account
+              <Link to="/register" className="pub-btn pub-btn-primary">
+                <Icon name="plus" size={15} />
+                <span>Create account</span>
               </Link>
             </>
           )}

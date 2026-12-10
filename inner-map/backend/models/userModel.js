@@ -63,4 +63,11 @@ async function update(id, fields) {
   return findById(id);
 }
 
-module.exports = { findByEmail, findById, findByIdWithPassword, create, update };
+/** Delete the account. Every table that belongs to a user has ON DELETE CASCADE, so this also
+ * removes the user's saved places, maps, layers, preferences and location history. */
+async function remove(id) {
+  const [result] = await pool.execute('DELETE FROM users WHERE id = ?', [id]);
+  return result.affectedRows > 0;
+}
+
+module.exports = { findByEmail, findById, findByIdWithPassword, create, update, remove };

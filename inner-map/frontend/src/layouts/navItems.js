@@ -8,7 +8,6 @@ export const WORKSPACE = [
 ];
 export const LIBRARY = [
   { to: '/my-maps', label: 'Offline maps', icon: 'layers' },
-  { to: '/dashboard', label: 'Overview', icon: 'dashboard' },
   { to: '/profile', label: 'Account & history', icon: 'history' },
 ];
 export const NAV = [...WORKSPACE.filter((n) => !n.route), ...LIBRARY];
@@ -22,7 +21,6 @@ export const PAGE_TITLE = {
   '/map': ['Your library', 'Offline map'],
   '/download': ['Workspace', 'Download area'],
   '/my-maps': ['Your library', 'Offline maps'],
-  '/dashboard': ['Your library', 'Overview'],
   '/profile': ['Your library', 'Account & history'],
   '/settings': ['Account', 'Settings'],
   '/layers': ['Your library', 'Layers'],

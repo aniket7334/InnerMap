@@ -3657,3 +3657,72 @@ a {
 .acc-menu-chev { width: 13px; height: 13px; }
 :root .earth-menu-list .acc-menu-logout { height: 36px; border-radius: 12px; font-size: 13.5px; gap: 6px; }
 :root .earth-menu-list .acc-menu-logout svg { width: 14px; height: 14px; }
+
+/* ---------- Sign-in extras: Forgot password, privacy link ---------- */
+.auth2-forgot { align-self: flex-end; margin: -4px 2px 2px; font-size: 13.5px; font-weight: 600; color: var(--a2-accent, #4f46e5); }
+.auth2-legal { margin: 0; text-align: center; font-size: 12.5px; color: var(--a2-muted, #64748b); }
+.auth2-legal a { color: inherit; text-decoration: underline; }
+.auth2-note { margin: 0; font-size: 13.5px; color: var(--a2-muted, #64748b); text-align: center; }
+.auth2-submit-link { display: grid; place-items: center; text-decoration: none; }
+
+/* ---------- Privacy policy / Delete account pages ---------- */
+.legal-page { padding: 20px 16px 120px; display: flex; justify-content: center; }
+.legal-card {
+  width: min(760px, 100%); background: var(--surface, #fff); border: 1px solid rgba(99, 102, 241, 0.12);
+  border-radius: 24px; padding: 26px 24px; box-shadow: 0 18px 40px -28px rgba(30, 27, 75, 0.45);
+  line-height: 1.6; color: var(--text, #0f172a);
+}
+.legal-card h1 { margin: 0; font-size: 26px; letter-spacing: -0.01em; }
+.legal-card h2 { margin: 22px 0 6px; font-size: 16px; }
+.legal-card p, .legal-card li { font-size: 14.5px; color: var(--text-2, #334155); }
+.legal-card ul { padding-left: 20px; }
+.legal-card a { color: #4f46e5; font-weight: 600; }
+.legal-updated { margin: 4px 0 14px; font-size: 13px; color: var(--text-3, #94a3b8) !important; }
+.legal-cta { margin: 18px 0; padding: 18px; border-radius: 18px; background: rgba(99, 102, 241, 0.06); display: grid; gap: 10px; justify-items: start; }
+.legal-cta p { margin: 0; }
+.legal-cta .btn { color: #fff; }
+.legal-small { font-size: 13px !important; }
+.legal-card .del-card { margin-top: 18px; }
+
+/* ---------- Delete account card ---------- */
+.del-card { display: grid; gap: 12px; }
+.del-ico { color: #dc2626 !important; background: rgba(220, 38, 38, 0.1) !important; }
+.del-text { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-2, #475569); }
+.del-confirm { display: grid; gap: 10px; }
+.del-confirm .field input { letter-spacing: 0.08em; }
+.del-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.del-actions .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; border: 0; }
+.del-actions .btn-danger:disabled { opacity: 0.45; }
+
+/* links in Account -> Privacy and Settings -> About */
+.acc-link { display: flex; align-items: center; gap: 12px; font-weight: 600; color: var(--text, #0f172a); text-decoration: none; }
+.acc-link > span:nth-child(2) { flex: 1; }
+.acc-link-chev, .set-chev { color: var(--text-3, #94a3b8); }
+.set-link { grid-template-columns: 40px minmax(0, 1fr) auto !important; color: inherit; text-decoration: none; }
+
+/* ---------- Public header (Log in, Create account, Open app): premium pill buttons ---------- */
+.public-nav { display: flex; align-items: center; gap: 8px; }
+.pub-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 40px; padding: 0 16px; border-radius: 999px;
+  font-size: 14px; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s, filter 0.15s, background 0.15s;
+}
+.pub-btn:active { transform: scale(0.97); }
+.pub-btn-primary {
+  color: #fff; border: 0;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.pub-btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.pub-btn-ghost {
+  color: #4f46e5; background: var(--surface, #fff);
+  border: 1.5px solid rgba(99, 102, 241, 0.35);
+  box-shadow: 0 6px 16px -12px rgba(30, 27, 75, 0.5);
+}
+.pub-btn-ghost:hover { background: rgba(99, 102, 241, 0.06); border-color: rgba(99, 102, 241, 0.55); }
+:root[data-theme='dark'] .pub-btn-ghost { color: #c7d2fe; background: #202124; border-color: rgba(139, 92, 246, 0.45); }
+@media (max-width: 480px) {
+  .pub-btn { height: 36px; padding: 0 12px; font-size: 13px; gap: 6px; }
+  .pub-btn-ghost svg { display: none; }
+}

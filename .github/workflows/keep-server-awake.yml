@@ -1,0 +1,18 @@
+# Keeps the free Render server awake (it sleeps after 15 minutes without requests, and the first
+# request then takes up to a minute - too slow for Google Play reviewers and new users).
+# Pings the health endpoint every 10 minutes. GitHub pauses scheduled workflows after 60 days
+# without commits; re-enable it in the Actions tab if that happens.
+name: Keep server awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the InnerMap API
+        run: curl --silent --show-error --fail --max-time 90 --retry 2 https://inner-map-backend.onrender.com/api/health

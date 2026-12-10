@@ -46,4 +46,16 @@ router.put(
   asyncHandler(ctrl.updateProfile)
 );
 
+// Forgot password: emails a reset link; reset: sets the new password with the link's token.
+router.post('/forgot-password', authLimiter, validateBody({ email: 'email' }), asyncHandler(ctrl.forgotPassword));
+router.post(
+  '/reset-password',
+  authLimiter,
+  validateBody({ token: 'requiredString', password: 'password' }),
+  asyncHandler(ctrl.resetPassword)
+);
+
+// Delete the signed-in account and all its data (body: { confirm: 'DELETE' }).
+router.delete('/account', requireAuth, authLimiter, asyncHandler(ctrl.deleteAccount));
+
 module.exports = router;

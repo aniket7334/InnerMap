@@ -5,6 +5,7 @@
 //   Street map   - Inner Map Offline (downloadable) or Inner Map Online
 // plus the app version.
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { currentTheme, setTheme } from '../theme';
 import { useTypography } from '../hooks/TypographyContext';
@@ -119,6 +120,15 @@ export default function SettingsPage() {
       <section className="set-card" aria-label="About">
         <h2>About</h2>
         <Row icon="info" color="#0891b2" title="InnerMap" note={`Version ${__APP_VERSION__}`} />
+        <Link to="/privacy-policy" className="set-row set-link">
+          <span className="set-ico" style={{ '--c': '#16a34a' }} aria-hidden="true">
+            <Icon name="shield" size={18} />
+          </span>
+          <span className="set-text">
+            <strong>Privacy policy</strong>
+          </span>
+          <Icon name="chevron" size={16} className="set-chev" />
+        </Link>
       </section>
     </div>
   );

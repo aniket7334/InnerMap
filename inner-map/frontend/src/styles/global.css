@@ -1178,26 +1178,6 @@ input:disabled {
   margin: 0;
 }
 
-/* overview */
-.overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: 16px;
-  align-items: start;
-}
-.overview-map {
-  position: sticky;
-  top: 0;
-  height: 460px;
-  overflow: hidden;
-}
-.overview-location {
-  padding-top: 14px;
-}
-.overview .kv dd .progress {
-  max-width: 260px;
-}
-
 /* ---------- map ---------- */
 .map-view {
   position: relative;
@@ -3070,14 +3050,6 @@ html.no-scroll body {
   }
   .kv > div {
     grid-template-columns: 120px minmax(0, 1fr);
-  }
-  .overview {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .overview-map {
-    position: relative;
-    height: 280px;
-    order: -1;
   }
   .hero {
     grid-template-columns: minmax(0, 1fr);

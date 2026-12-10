@@ -12,7 +12,6 @@ import Icon from './Icon';
 
 // More sheet tiles: one colour each (icon tile tint)
 const TILE_COLOR = {
-  Overview: '#2563eb',
   'Account & history': '#7c3aed',
   Settings: '#0891b2',
   Help: '#f59e0b',
@@ -180,7 +179,7 @@ export default function MobileBottomNav({ className = '' }) {
             </div>
 
             <div className="more-grid">
-              {[...NAV.filter((n) => !MOBILE.some((m) => m.to === n.to) && n.to !== '/dashboard'), ...SECONDARY].filter(visible).map((item) => (
+              {[...NAV.filter((n) => !MOBILE.some((m) => m.to === n.to)), ...SECONDARY].filter(visible).map((item) => (
                 <NavLink key={item.label} to={item.to} state={item.state} className="more-tile" style={{ '--c': TILE_COLOR[item.label] || '#4f46e5' }}>
                   <span className="more-tile-icon"><Icon name={item.icon} size={20} /></span>
                   <span>{item.label === 'Account & history' ? 'Account' : item.label}</span>

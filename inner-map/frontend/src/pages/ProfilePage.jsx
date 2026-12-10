@@ -7,7 +7,8 @@ import { errorMessage } from '../services/api';
 import Alert from '../components/Alert';
 import { formatCoord, formatDistance } from '../maps/geo';
 import { confirmDialog } from '../components/ConfirmDialog';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import DeleteAccountCard from '../components/DeleteAccountCard';
 import TravelHistory, { TravelPrivacy } from '../components/TravelHistory';
 import Icon from '../components/Icon';
 import '../styles/travel.css';
@@ -266,6 +267,19 @@ export default function ProfilePage() {
           <p className="muted small">No history recorded yet. Start tracking on the map to record points.</p>
         )}
       </section>
+      )}
+
+      {tab === 'privacy' && (
+        <>
+          <Link to="/privacy-policy" className="card acc-card acc-link">
+            <span className="acc-h-ico" aria-hidden="true">
+              <Icon name="shield" size={16} />
+            </span>
+            <span>Privacy policy</span>
+            <Icon name="chevron" size={16} className="acc-link-chev" />
+          </Link>
+          <DeleteAccountCard />
+        </>
       )}
     </div>
   );

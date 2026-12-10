@@ -3445,7 +3445,7 @@ a {
     box-shadow: 0 8px 16px -8px rgba(79, 70, 229, 0.7);
   }
   :root .map-workspace .gps-readout .gps-details { margin-top: 10px; }
-  :root .map-workspace .map-ctrl-layers { bottom: 164px; }
+  :root .map-workspace .map-ctrl-layers { bottom: 14px; }
 
   /* map buttons: frosted white cards, indigo icons, gradient when on */
   :root .map-rail { gap: 10px; }
@@ -3491,15 +3491,6 @@ a {
   :root .map-workspace .gps-readout .gps-age::before { content: ''; }
 }
 
-/* ---------- Settings: empty ---------- */
-.settings-empty { display: grid; place-items: center; min-height: 60vh; }
-.settings-empty-card { text-align: center; display: grid; justify-items: center; gap: 8px; padding: 32px 24px; }
-.settings-empty-icon {
-  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; color: #fff;
-  background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 12px 24px -12px rgba(79, 70, 229, 0.7);
-}
-.settings-empty-card h1 { margin: 8px 0 0; font-size: 20px; }
-.settings-empty-card p { margin: 0; color: var(--text-2, #64748b); }
 
 /* ---------- Phones: everything a little smaller (text, buttons, bars, cards) ----------
    CSS zoom on the interface layers only; the 2D map and the 3D globe stay at full size, so
@@ -3518,9 +3509,71 @@ a {
   .earth-style,
   .earth-controls,
   .earth-status,
+  .earth-trackbar,
   .oc-sheet { zoom: 0.88; }
 }
 @media (max-width: 820px) {
   /* locate button under the map's +/- box (not hidden behind it) */
   :root .map-locate-btn { top: 100px; }
+}
+
+/* ---------- Settings page ---------- */
+.set-page { max-width: 640px; margin: 0 auto; display: grid; gap: 14px; padding-bottom: 120px; }
+.set-head { display: flex; align-items: center; gap: 14px; padding: 6px 2px; }
+.set-head-ico {
+  display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 16px; color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 10px 22px -12px rgba(79, 70, 229, 0.75);
+}
+.set-head h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+.set-head p { margin: 2px 0 0; color: var(--text-2, #64748b); font-size: 13px; }
+.set-card {
+  background: var(--surface, #fff); border: 1px solid rgba(99, 102, 241, 0.12); border-radius: 22px;
+  padding: 6px 14px; box-shadow: 0 14px 30px -22px rgba(30, 27, 75, 0.45);
+}
+.set-card h2 { margin: 12px 4px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3, #94a3b8); }
+.set-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 10px; align-items: center; padding: 12px 0; }
+.set-row + .set-row { border-top: 1px solid rgba(99, 102, 241, 0.08); }
+.set-ico {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px;
+  color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent);
+}
+.set-text { display: grid; gap: 2px; min-width: 0; }
+.set-text strong { font-size: 15px; }
+.set-text small { color: var(--text-2, #64748b); font-size: 12.5px; line-height: 1.35; }
+.set-control:empty { display: none; }
+/* a choice row puts its buttons on their own line under the title; a switch stays on the right */
+.set-control:has(.set-choice) { grid-column: 1 / -1; }
+.set-row:has(.set-switch) { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.set-choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2, #f1f5f9); }
+.set-choice button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border: 0; border-radius: 11px;
+  background: transparent; color: var(--text-2, #475569); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.set-choice button.on { color: #fff; background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 6px 14px -8px rgba(79, 70, 229, 0.8); }
+.set-switch {
+  position: relative; width: 50px; height: 30px; border: 0; border-radius: 99px; padding: 0; cursor: pointer;
+  background: #cbd5e1; transition: background 0.2s;
+}
+.set-switch span {
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3); transition: transform 0.2s;
+}
+.set-switch.on { background: linear-gradient(135deg, #2563eb, #7c3aed); }
+.set-switch.on span { transform: translateX(20px); }
+:root[data-theme='dark'] .set-card { border-color: rgba(139, 92, 246, 0.2); }
+:root[data-theme='dark'] .set-choice { background: #2a2d33; }
+
+/* ---------- Earth: Live GPS as a small chip in the top-left corner (phones) ---------- */
+@media (max-width: 820px) {
+  :root .earth-trackbar {
+    top: calc(62px + env(safe-area-inset-top)); left: 10px; right: auto; transform: none;
+    max-width: calc(100% - 90px); gap: 8px; padding: 5px 5px 5px 10px; border-radius: 99px;
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface, #fff);
+    border: 1px solid rgba(99, 102, 241, 0.14); box-shadow: 0 10px 24px -14px rgba(2, 6, 23, 0.55);
+  }
+  :root .earth-trackbar-dot { width: 9px; height: 9px; }
+  :root .earth-trackbar-main strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :root .earth-trackbar-main small { display: none; }
+  :root .earth-trackbar-btn { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 99px; }
+  :root .earth-trackbar.approx { max-width: calc(100% - 90px); }
 }

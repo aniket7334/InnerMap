@@ -8,7 +8,7 @@ import { useLocation } from '../hooks/LocationContext';
 import { useSavedLocations } from '../hooks/useSavedLocations';
 import { useRegions } from '../hooks/useRegions';
 import { calculateRoute, offlineCoverage, RouteError } from '../routing/routingManager';
-import { searchPlaces } from '../services/geocodeService';
+import { suggestPlaces } from '../services/geocodeService';
 import { searchOffline, searchOnline } from '../search/placeSearch';
 import { formatCoord, formatDistance } from '../maps/geo';
 import Icon from './Icon';
@@ -127,16 +127,30 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
     setOpen(false);
   };
 
+  // online: suggestions as you type (a short pause after the last key; an older request is cancelled)
+  const searchCtl = useRef(null);
   const search = async (s = text) => {
+    searchCtl.current?.abort();
     if (!s.trim() || !online) return;
-    setResults({ q: s, items: [], loading: true, error: null });
+    const ctl = new AbortController();
+    searchCtl.current = ctl;
+    setResults((r) => ({ ...r, q: r.q, loading: true, error: null }));
     try {
-      const found = await searchPlaces(s);
-      setResults({ q: s, items: found, loading: false, error: found.length ? null : 'No places found' });
+      const found = await suggestPlaces(s, { near: position, signal: ctl.signal });
+      if (ctl.signal.aborted) return;
+      setResults({ q: s, items: found, loading: false, error: found.length ? null : `No places found for “${s.trim()}”` });
     } catch (err) {
+      if (ctl.signal.aborted) return;
       setResults({ q: s, items: [], loading: false, error: err.message });
     }
   };
+  useEffect(() => {
+    const t = text.trim();
+    if (!open || !online || t.length < 2 || COORD_RE.test(text) || t === value?.label) return undefined;
+    const timer = setTimeout(() => search(text), 300);
+    return () => clearTimeout(timer);
+  }, [text, open, online]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => searchCtl.current?.abort(), []);
 
   return (
     <div className="place-field rp-field" ref={ref}>
@@ -255,33 +269,31 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
                 <span className="suggest-meta">{[r.type, r.address].filter(Boolean).join(' · ') || 'In your offline maps'}</span>
               </button>
             ))}
-          {results.q === text &&
+          {/* the latest suggestions stay while the next ones load, so the list doesn't flicker */}
+          {online &&
+            q.length >= 2 &&
+            text.trim() !== value?.label &&
             results.items.map((r) => (
-              <button
-                type="button"
-                key={r.id}
-                onClick={() => choose({ label: r.name.split(',').slice(0, 2).join(','), lat: r.lat, lng: r.lng, kind: 'search' })}
-              >
-                {r.name.split(',').slice(0, 3).join(',')}
+              <button type="button" key={r.id} onClick={() => choose({ label: r.name, lat: r.lat, lng: r.lng, kind: 'search' })}>
+                <Icon name="pin" size={14} /> {r.name}
+                {r.meta && <span className="suggest-meta">{r.meta}</span>}
               </button>
             ))}
-          {q && !coordOk && (
-            <button type="button" className="suggest-search" onClick={() => search()} disabled={!online || results.loading}>
-              {!online
-                ? regionKey
-                  ? text.trim() === value?.label
-                    ? 'Type a place name to search your downloaded maps'
-                    : local.q !== text
-                      ? 'Searching your downloaded maps…'
-                      : (local.items || []).length
-                        ? 'Other addresses need internet'
-                        : `No “${text.trim()}” in your downloaded maps - try another name, the map or coordinates`
-                  : 'Address search needs internet - use a saved place, the map or coordinates'
-                : results.loading
-                  ? 'Searching...'
-                  : results.error && results.q === text
-                    ? results.error
-                    : `Search “${text.trim()}” (OpenStreetMap)  ↵`}
+          {/* online: only a short note when nothing matched (suggestions appear as you type) */}
+          {online && q && !coordOk && text.trim() !== value?.label && !results.loading && results.error && results.q.trim() === text.trim() && (
+            <p className="suggest-note">{results.error}</p>
+          )}
+          {!online && q && !coordOk && (
+            <button type="button" className="suggest-search" disabled>
+              {regionKey
+                ? text.trim() === value?.label
+                  ? 'Type a place name to search your downloaded maps'
+                  : local.q !== text
+                    ? 'Searching your downloaded maps…'
+                    : (local.items || []).length
+                      ? 'Other addresses need internet'
+                      : `No “${text.trim()}” in your downloaded maps - try another name, the map or coordinates`
+                : 'Address search needs internet - use a saved place, the map or coordinates'}
             </button>
           )}
         </div>

@@ -2918,6 +2918,20 @@ a {
 :root .route-panel.rp .suggest-meta { grid-column: 2; margin-left: 0; font-size: var(--fs-xs); color: var(--muted); }
 :root .route-panel.rp .suggest .suggest-search { display: flex; }
 :root .route-panel.rp .rp-fields .suggest { left: -8px; right: -50px; }
+/* From / To suggestions (map and Earth Directions): medium text, readable details */
+:root .rp-field .suggest button { font-size: var(--fs-md); }
+:root .rp-field .suggest button:first-child { font-size: var(--fs-base); }
+:root .rp-field .suggest .suggest-meta { font-size: var(--fs-sm); line-height: 1.35; }
+:root .rp-field .suggest .suggest-search { font-size: var(--fs-sm); }
+:root .rp-field .suggest-note { margin: 4px 0 2px; padding: 10px 12px; font-size: var(--fs-sm); color: var(--muted); text-align: center; }
+/* Earth Directions: the same two-line rows (name on top, details underneath) */
+:root .earth-explore .rp-field .suggest button {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; row-gap: 2px;
+  align-items: center; min-height: 52px; padding: 8px 12px; line-height: 1.3;
+}
+:root .earth-explore .rp-field .suggest button > svg { grid-row: span 2; justify-self: center; }
+:root .earth-explore .rp-field .suggest .suggest-meta { grid-column: 2; margin-left: 0; }
+:root .earth-explore .rp-field .suggest button:first-child { min-height: 44px; }
 
 /* ---- Offline maps → Directions on phones: one scroll, big form, big in-page suggestions ---- */
 @media (max-width: 820px) {
@@ -3316,7 +3330,8 @@ a {
   :root .earth-explore .ex-dir-body { padding: 0 8px 12px; }
   :root .earth-explore .ex-directions .rp-fields { padding: 0 38px 0 22px; gap: 10px; }
   :root .earth-explore .ex-directions .rp-field .place-field-row input { height: 52px; border-radius: 16px; font-size: calc(var(--fs-md) * 1.06); }
-  :root .earth-explore .ex-directions .rp-swap { right: 0; }
+  /* swap: between the two fields, fixed there (the suggestion list under a field makes the box taller) */
+  :root .earth-explore .ex-directions .rp-swap { right: 0; top: 36px; bottom: auto; transform: none; }
 }
 @media (max-width: 820px) {
   /* Earth Directions: suggestions in the flow under the field, as wide as the card */

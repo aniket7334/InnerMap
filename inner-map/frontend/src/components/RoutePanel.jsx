@@ -360,7 +360,11 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
     if (!picked) return;
     const v = { label: picked.label || `${formatCoord(picked.lat, 5)}, ${formatCoord(picked.lng, 5)}`, lat: picked.lat, lng: picked.lng, kind: 'map' };
     if (picked.field === 'start') setStart(v);
-    else setEnd(v);
+    else {
+      setEnd(v);
+      // from a search place card: find the route straight away (like Google Maps)
+      if (picked.autoRoute) find(preference, v);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked?.at]);
 

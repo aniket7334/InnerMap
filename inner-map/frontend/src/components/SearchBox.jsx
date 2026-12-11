@@ -203,7 +203,8 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
     const focus = row.bounds
       ? { type: 'bounds', bounds: row.bounds, label: row.name, point: row.lat != null ? { lat: row.lat, lng: row.lng } : null }
       : { type: 'point', lat: row.lat, lng: row.lng, label: row.name, zoom: row.zoom };
-    navigate('/map', { state: { focus: { ...focus, at: Date.now() } } });
+    // type and address go along for the place card on the map
+    navigate('/map', { state: { focus: { ...focus, info: { type: row.type, address: row.address }, at: Date.now() } } });
     onNavigate?.();
   };
 

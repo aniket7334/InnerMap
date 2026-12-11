@@ -125,7 +125,7 @@ function CatIcon({ item, size }) {
   return <Icon name={item.icon} size={size} />;
 }
 
-export default function EarthExplore({ uid, online, worldNames, center, getViewBox, onFly, results, onResults, selected, onSelect, onRoute, onNeedAccount, onOpenMap, onStartNavigation, onOpenPhoto, directionsFirst }) {
+export default function EarthExplore({ uid, online, worldNames, center, getViewBox, onFly, results, onResults, selected, onSelect, onRoute, onNeedAccount, onOpenMap, onStartNavigation, onOpenPhoto, directionsFirst, directionsTarget, onPlacePin }) {
   const { position, locateOnce } = useLocation();
   const { locations, add: addSaved } = useSavedLocations(uid);
   // downloaded maps with a search index: place names for the route fields without internet
@@ -305,6 +305,14 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
     onRoute(null);
     findRoute(v);
   };
+  // the searched place gets a red pin on the globe while its card is open
+  useEffect(() => {
+    onPlacePin?.(place);
+  }, [place]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the page's search place card: Directions from your location to that place
+  useEffect(() => {
+    if (directionsTarget) directionsTo(directionsTarget);
+  }, [directionsTarget?.at]); // eslint-disable-line react-hooks/exhaustive-deps
   // Find nearby (directions): places of a kind around the start point, nearest first
   const nearbyForRoute = async (cat) => {
     let origin = null;

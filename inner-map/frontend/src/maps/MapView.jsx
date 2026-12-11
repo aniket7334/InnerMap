@@ -126,6 +126,14 @@ function endpointIcon(kind) {
   });
 }
 
+// red pin for a place picked in the search bar
+const searchPinIcon = L.divIcon({
+  className: 'search-pin',
+  html: '<svg width="36" height="46" viewBox="0 0 36 46" aria-hidden="true"><path d="M18 45C18 45 34 28 34 17A16 16 0 0 0 2 17C2 28 18 45 18 45z" fill="#ea4335" stroke="#fff" stroke-width="2.5"/><circle cx="18" cy="17" r="6" fill="#fff"/></svg>',
+  iconSize: [36, 46],
+  iconAnchor: [18, 45],
+});
+
 const placeIcon = L.divIcon({
   className: 'place-icon',
   html: '<span class="place-pin"></span>',
@@ -752,6 +760,13 @@ export default function MapView({
     if (!layer) return;
     layer.clearLayers();
     if (!highlight) return;
+    if (highlight.pin) {
+      // a place picked in the search bar: a red pin (like Google Maps) with its name
+      L.marker([highlight.lat, highlight.lng], { icon: searchPinIcon, interactive: false, keyboard: false, zIndexOffset: 900 })
+        .bindTooltip(highlight.label || '', { permanent: true, direction: 'right', offset: [12, -24], className: 'highlight-label search-pin-label' })
+        .addTo(layer);
+      return;
+    }
     L.circleMarker([highlight.lat, highlight.lng], {
       radius: 11,
       color: '#0b6e64',

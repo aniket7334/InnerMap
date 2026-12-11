@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation as useRouterLocation } from 'react-router-dom';
 import SearchBox from '../components/SearchBox';
+import SearchPlaceCard from '../components/SearchPlaceCard';
 import { useAuth } from '../hooks/AuthContext';
 import { useConnectivity } from '../hooks/ConnectivityContext';
 import { useLocation } from '../hooks/LocationContext';
@@ -234,15 +235,20 @@ export default function MapPage() {
   // Opening: a search/sidebar target, else the GPS fix, else the newest downloaded area,
   // else the server's data area.
   const focus = routerLocation.state?.focus;
+  // a place picked in the search bar: red pin + its card (like Google Maps)
+  const [searchPlace, setSearchPlace] = useState(null);
   useEffect(() => {
     if (!focus) return;
+    const b = focus.bounds;
+    const at = focus.type === 'point' ? { lat: focus.lat, lng: focus.lng } : focus.point || (focus.info && b ? { lat: (b.north + b.south) / 2, lng: (b.east + b.west) / 2 } : null);
     if (focus.type === 'point') {
       mapRef.current?.setView([focus.lat, focus.lng], focus.zoom ?? Math.max(mapRef.current.getZoom(), 17));
-      setHighlight({ lat: focus.lat, lng: focus.lng, label: focus.label });
     } else {
       setFitTo({ ...focus.bounds });
-      setHighlight(focus.point ? { ...focus.point, label: focus.label } : null);
     }
+    setHighlight(at ? { ...at, label: focus.label, pin: !!focus.info } : null);
+    setPlaceCard(null);
+    setSearchPlace(focus.info && at ? { name: focus.label, type: focus.info.type, address: focus.info.address, ...at, bounds: b || null, at: focus.at } : null);
   }, [focus?.at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // GPS-first: when the first live fix of this visit arrives, centre the map on it
@@ -644,6 +650,28 @@ export default function MapPage() {
               setRouteOpen(true);
               setRoutePicked({ field: 'end', lat: placeCard.lat, lng: placeCard.lng, label: placeCard.name, at: Date.now() });
               setPlaceCard(null);
+            }}
+          />
+        )}
+        {searchPlace && !routeOpen && !nav && !placeCard && (
+          <SearchPlaceCard
+            place={searchPlace}
+            online={status !== 'offline'}
+            onClose={() => {
+              setSearchPlace(null);
+              setHighlight(null);
+            }}
+            onDirections={(p) => {
+              setSearchPlace(null);
+              setHighlight(null);
+              setMeasure(null);
+              setRouteOpen(true);
+              setRoutePicked({ field: 'end', lat: p.lat, lng: p.lng, label: p.name, autoRoute: true, at: Date.now() });
+            }}
+            onSave={async (p) => {
+              await add({ name: p.name.slice(0, 100), latitude: p.lat, longitude: p.lng });
+              setToast(status === 'online' ? `Saved “${p.name}”` : `Saved “${p.name}” on this device - it will sync when you are online`);
+              return true;
             }}
           />
         )}

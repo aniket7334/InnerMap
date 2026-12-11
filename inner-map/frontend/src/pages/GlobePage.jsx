@@ -70,6 +70,7 @@ import { SatelliteImageryProvider } from '../globe/SatelliteImageryProvider';
 import { fillFeatures, fillPlaces, fillRegions, createUserEntities, updateUserEntities, setUserTrail } from '../globe/globeEntities';
 import { getGlobeOfflineStatus, makeGlobeAvailableOffline, removeGlobeOffline } from '../globe/globeOffline';
 import SearchBox from '../components/SearchBox';
+import SearchPlaceCard from '../components/SearchPlaceCard';
 import EarthExplore from '../components/EarthExplore';
 import MobileBottomNav from '../components/MobileBottomNav';
 import NavigationView from '../components/NavigationView';
@@ -455,6 +456,7 @@ export default function GlobePage() {
       explore: new CustomDataSource('explore-results'),
       exploreRoute: new CustomDataSource('explore-route'),
       user: new CustomDataSource('my-location'),
+      searchPin: new CustomDataSource('search-pin'),
     };
     Object.values(sources).forEach((ds) => viewer.dataSources.add(ds));
     sourcesRef.current = sources;
@@ -1257,6 +1259,40 @@ export default function GlobePage() {
     }
   };
 
+  // Top search bar: fly there, put a red pin on the place and show its card (like Google Maps)
+  const [searchPlace, setSearchPlace] = useState(null);
+  const [explorePlace, setExplorePlace] = useState(null); // the Explore panel's place card (desktop search)
+  const [directionsTarget, setDirectionsTarget] = useState(null); // card's Directions -> Explore
+  const onTopSearchSelect = (row) => {
+    onSearchSelect(row);
+    if (row?.lat == null && !row?.bounds) return setSearchPlace(null);
+    const b = row.bounds;
+    const lat = row.lat ?? (b.north + b.south) / 2;
+    const lng = row.lng ?? (b.east + b.west) / 2;
+    return setSearchPlace({ name: row.name, type: row.type, address: row.address, lat, lng, bounds: b || null, at: Date.now() });
+  };
+  useEffect(() => {
+    const ds = sourcesRef.current?.searchPin;
+    if (!ready || !ds) return;
+    ds.entities.removeAll();
+    const pinned = searchPlace || explorePlace;
+    if (pinned?.lat != null) {
+      ds.entities.add({
+        id: 'search-pin',
+        position: Cartesian3.fromDegrees(pinned.lng, pinned.lat),
+        billboard: {
+          image: numberedPin('', '#ea4335', true),
+          width: 36,
+          height: 46,
+          verticalOrigin: VerticalOrigin.BOTTOM,
+          heightReference: HeightReference.CLAMP_TO_GROUND,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+      });
+    }
+    viewerRef.current?.scene.requestRender();
+  }, [ready, searchPlace, explorePlace]);
+
   const openMap = (state) => navigate('/map', state ? { state } : undefined);
 
   // ------------------------------------------------------------ explore panel: area results + directions
@@ -1698,7 +1734,7 @@ export default function GlobePage() {
 
         <div className="earth-toolbar">
           <div className="earth-search">
-            <SearchBox variant="earth" autoPick onSelect={onSearchSelect} />
+            <SearchBox variant="earth" autoPick onSelect={onTopSearchSelect} />
           </div>
           <div className="earth-tools" role="toolbar" aria-label="Tools">
             <ToolButton icon="crosshair" label="Fly to my location" onClick={locate} />
@@ -1852,8 +1888,31 @@ export default function GlobePage() {
           onStartNavigation={startNavigation}
           onOpenPhoto={(p) => setViewing(p)}
           directionsFirst={exploreDirections}
+          directionsTarget={directionsTarget}
+          onPlacePin={setExplorePlace}
         />
       </div>
+      {searchPlace && !nav && !exploreOpen && (
+        <SearchPlaceCard
+          place={searchPlace}
+          online={online}
+          onClose={() => setSearchPlace(null)}
+          onDirections={(p) => {
+            setSearchPlace(null);
+            setDirectionsTarget({ name: p.name, lat: p.lat, lng: p.lng, at: Date.now() });
+            setExploreOpen(true);
+          }}
+          onSave={async (p) => {
+            if (!uid) {
+              navigate('/login', { state: { from: '/' } });
+              return false;
+            }
+            await add({ name: p.name.slice(0, 100), latitude: p.lat, longitude: p.lng });
+            return true;
+          }}
+          onOpenPhoto={(p) => setViewing(p)}
+        />
+      )}
       {nav && (
         <NavigationView
           userId={uid}

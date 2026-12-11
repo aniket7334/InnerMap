@@ -228,4 +228,58 @@ export async function searchOnline({ query = '', category = 'all', origin = null
   });
 }
 
+/**
+ * Online suggestions while typing: Photon (photon.komoot.io), an OpenStreetMap search made for
+ * search-as-you-type (Nominatim's policy forbids that). Same row shape as searchOnline; places
+ * near `origin` come first. Pass an AbortSignal to cancel an older request.
+ */
+const SUGGEST_URL = import.meta.env.VITE_SUGGEST_URL || 'https://photon.komoot.io/api/';
+export async function suggestOnline({ query = '', category = 'all', origin = null, signal, limit = 10 }) {
+  if (!isOnline()) throw new Error('Online search needs an internet connection (or offline mode is on).');
+  let q = query.trim();
+  if (q && category !== 'all' && ONLINE_PHRASE[category]) q = `${ONLINE_PHRASE[category]} ${q}`;
+  if (q.length < 2) return [];
+  const params = new URLSearchParams({ q, limit: String(limit), lang: 'en' });
+  if (origin) {
+    params.set('lat', origin.lat.toFixed(4));
+    params.set('lon', origin.lng.toFixed(4));
+  }
+  const res = await fetch(`${SUGGEST_URL}?${params}`, { signal, headers: { Accept: 'application/json' } });
+  if (res.status === 429) throw new Error('The online search service is busy. Try again in a minute.');
+  if (!res.ok) throw new Error(`Online search failed (HTTP ${res.status}).`);
+  const data = await res.json();
+  const seen = new Set();
+  const out = [];
+  for (const f of data.features || []) {
+    const p = f.properties || {};
+    const [lng, lat] = f.geometry?.coordinates || [];
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    const street = [p.housenumber, p.street].filter(Boolean).join(' ');
+    const name = p.name || street || p.city || p.state || p.country;
+    if (!name) continue;
+    const address = [p.name ? street : '', p.district || p.locality, p.city, p.state, p.country]
+      .filter((v, i, a) => v && v !== name && a.indexOf(v) === i)
+      .join(', ');
+    const key = `${name}|${address}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    // Photon extent: [west, north, east, south] for areas (cities, districts), so they fit the view
+    const e = Array.isArray(p.extent) ? p.extent.map(Number) : null;
+    out.push({
+      id: `osm-${p.osm_type}-${p.osm_id}`,
+      source: 'online',
+      name,
+      category: onlineCategory({ category: p.osm_key, type: p.osm_value }),
+      // OSM "tourism=yes", "historic=yes" -> the key; any road -> "Road"
+      type: p.osm_key === 'highway' ? 'Road' : kindLabel(p.osm_value === 'yes' ? p.osm_key : p.osm_value),
+      address,
+      lat,
+      lng,
+      bounds: e ? { west: e[0], north: e[1], east: e[2], south: e[3] } : null,
+      distance: origin ? distanceMeters(origin.lat, origin.lng, lat, lng) : null,
+    });
+  }
+  return out;
+}
+
 export const SEARCH_CATEGORIES = CATEGORIES;

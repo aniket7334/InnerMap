@@ -1,8 +1,9 @@
 // Toolbar search.
 //  Offline (as you type): places, streets and businesses of your downloaded areas (on-device
 //  index), saved places, offline map names, KML/drawn features, and coordinates.
-//  Online (press Enter or the last row): OpenStreetMap Nominatim. Its usage policy forbids
-//  autocomplete, so it never runs while typing; max 1 request per second.
+//  Online (as you type): OpenStreetMap places from Photon, a search made for type-ahead
+//  (Nominatim's policy forbids autocomplete). A category with no words (e.g. "Hotels") asks
+//  Nominatim once, near you.
 //  Filters: category chips + "nearby" distance from your GPS position.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -13,7 +14,7 @@ import { useSavedLocations } from '../hooks/useSavedLocations';
 import { useRegions } from '../hooks/useRegions';
 import { listLayers, getLayerFeatures } from '../services/featureService';
 import { featuresBounds } from '../features/kml';
-import { parseCoordinates, searchOffline, searchOnline, searchSaved, SEARCH_CATEGORIES } from '../search/placeSearch';
+import { parseCoordinates, searchOffline, searchOnline, searchSaved, suggestOnline, SEARCH_CATEGORIES } from '../search/placeSearch';
 import { categoryLabel } from '../search/categories';
 import { formatDistance } from '../maps/geo';
 import Icon from './Icon';
@@ -187,9 +188,10 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
         );
     }
     out.push(...offline.results);
-    if (online.key === searchKey) out.push(...online.results);
+    // online suggestions: the latest stay while the next ones load, so the list doesn't flicker
+    if (status !== 'offline' && (online.key === searchKey || online.loading) && (q.length >= 2 || category !== 'all')) out.push(...online.results);
     return out;
-  }, [coords, category, locations, q, origin, radius, regions, features, offline.results, online, searchKey]);
+  }, [coords, category, locations, q, origin, radius, regions, features, offline.results, online, searchKey, status]);
 
   const go = (row) => {
     setOpen(false);
@@ -205,24 +207,39 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
     onNavigate?.();
   };
 
+  // Online search: suggestions as you type (Photon); a category with no words asks Nominatim once.
+  // A newer search cancels the older one.
+  const onlineCtl = useRef(null);
   const runOnline = async (pickFirst = false) => {
-    if (status === 'offline' || (!q && category === 'all')) {
+    if (status === 'offline' || (q.length < 2 && category === 'all')) {
       // offline: Enter / the search button takes the best match from the downloaded data
       if (pickFirst && rows[0]) go(rows[0]);
       return;
     }
+    onlineCtl.current?.abort();
+    const ctl = new AbortController();
+    onlineCtl.current = ctl;
     const key = searchKey;
-    setOnline({ key, results: [], loading: true, error: null });
+    setOnline((o) => ({ ...o, loading: true, error: null }));
     try {
-      const results = await searchOnline({ query: q, category, origin });
+      const results = q ? await suggestOnline({ query: q, category, origin, signal: ctl.signal }) : await searchOnline({ query: q, category, origin });
+      if (ctl.signal.aborted) return;
       const filtered = results.filter((r) => !radius || (r.distance != null && r.distance <= radius));
-      setOnline({ key, results: filtered, loading: false, error: filtered.length ? null : 'Nothing found online.' });
+      setOnline({ key, results: filtered, loading: false, error: filtered.length ? null : `No places found${q ? ` for “${q}”` : ''}.` });
       // Enter / the search button: go straight to the best match (a city name finds the city)
       if (pickFirst && filtered[0]) go(filtered[0]);
     } catch (err) {
+      if (ctl.signal.aborted) return;
       setOnline({ key, results: [], loading: false, error: err.message });
     }
   };
+  useEffect(() => {
+    if (!open || status === 'offline' || (q.length < 2 && category === 'all') || coords) return undefined;
+    const t = setTimeout(() => runOnline(false), q ? 300 : 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchKey, open, status]);
+  useEffect(() => () => onlineCtl.current?.abort(), []);
 
   const save = async (row, e) => {
     e.stopPropagation();
@@ -230,19 +247,25 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
     setSavedIds((s) => new Set(s).add(row.id));
   };
 
+  // Enter / the search button: the highlighted row, else (autoPick) the best online match - the one
+  // already shown when its suggestions are in, otherwise searched now
+  const submit = () => {
+    if (active >= 0 && rows[active]) return go(rows[active]);
+    if (autoPick && online.key === searchKey && !online.loading && online.results[0]) return go(online.results[0]);
+    return runOnline(autoPick);
+  };
+
   const onKeyDown = (e) => {
-    const last = rows.length; // the "search online" row
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setOpen(true);
-      setActive((a) => Math.min(last, a + 1));
+      setActive((a) => Math.min(rows.length - 1, a + 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActive((a) => Math.max(-1, a - 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (active >= 0 && rows[active]) go(rows[active]);
-      else runOnline(autoPick);
+      submit();
     } else if (e.key === 'Escape') {
       if (query) setQuery('');
       else {
@@ -261,8 +284,12 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
 
   const showPanel = open && (active2 || q.length > 0);
   const onlineHere = online.key === searchKey;
+  const onlineSearching = status !== 'offline' && (q.length >= 2 || category !== 'all') && !coords;
   let emptyText = null;
-  if (active2 && !rows.length && !offline.loading && !(onlineHere && online.loading)) {
+  if (onlineSearching) {
+    // online: only a short note when nothing matched (suggestions appear as you type)
+    if (!rows.length && onlineHere && !online.loading && online.error) emptyText = online.error;
+  } else if (active2 && !rows.length && !offline.loading) {
     if (!hasVectorAreas) emptyText = 'No downloaded areas yet: offline search covers the areas you download.';
     else if (!indexedIds.length) emptyText = indexing ? 'Preparing offline search for your downloaded areas…' : 'Your downloaded areas have no search data yet.';
     else if (radius && !origin) emptyText = 'Nearby search needs your location. Turn on GPS, or choose “Any distance”.';
@@ -326,8 +353,7 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
               return;
             }
             setOpen(true);
-            if (active >= 0 && rows[active]) go(rows[active]);
-            else runOnline(autoPick);
+            submit();
           }}
           aria-label="Search"
           title="Search for any city, town or place"
@@ -426,26 +452,11 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
             </div>
           )}
 
-          {showPanel && (
-            <button
-              type="button"
-              id={`search-opt-${rows.length}`}
-              className={`search-row search-online ${active === rows.length ? 'active' : ''}`}
-              onMouseEnter={() => setActive(rows.length)}
-              onClick={() => runOnline(false)}
-              disabled={status === 'offline' || (onlineHere && online.loading)}
-            >
+          {showPanel && status === 'offline' && (
+            <div className="search-row search-online" aria-disabled="true">
               <Icon name="globe" size={16} />
-              <span>
-                {status === 'offline'
-                  ? 'Online search needs a connection - showing results stored on this device'
-                  : onlineHere && online.loading
-                    ? 'Searching OpenStreetMap…'
-                    : onlineHere && online.error
-                      ? online.error
-                      : `Search online${q ? ` for “${q}”` : ` for ${categoryLabel(category)}`}${category !== 'all' && origin ? ' near you' : ''}  ↵`}
-              </span>
-            </button>
+              <span>Online search needs a connection - showing results stored on this device</span>
+            </div>
           )}
         </div>
       )}

@@ -2924,6 +2924,10 @@ a {
 :root .rp-field .suggest .suggest-meta { font-size: var(--fs-sm); line-height: 1.35; }
 :root .rp-field .suggest .suggest-search { font-size: var(--fs-sm); }
 :root .rp-field .suggest-note { margin: 4px 0 2px; padding: 10px 12px; font-size: var(--fs-sm); color: var(--muted); text-align: center; }
+/* Top search bar results: medium text, like the Directions suggestions */
+:root .search .search-row-label { font-size: var(--fs-md); line-height: 1.3; }
+:root .search .search-row-meta { font-size: var(--fs-sm); line-height: 1.35; }
+:root .search .search-row-dist { font-size: var(--fs-sm); }
 /* Earth Directions: the same two-line rows (name on top, details underneath) */
 :root .earth-explore .rp-field .suggest button {
   display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; row-gap: 2px;

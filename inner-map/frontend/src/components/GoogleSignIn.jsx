@@ -47,7 +47,7 @@ function GoogleLogo() {
  */
 export default function GoogleSignIn({ mode = 'signin', onCredential, onError, disabled = false, dividerText = 'or' }) {
   const holder = useRef(null);
-  const [state, setState] = useState(CLIENT_ID && !window.Capacitor?.isNativePlatform?.() ? 'checking' : 'off');
+  const [state, setState] = useState(CLIENT_ID && !window.Capacitor?.isNativePlatform?.() && !window.__INNERMAP_EXPO__ ? 'checking' : 'off');
   const [soon, setSoon] = useState(false);
   const handler = useRef(onCredential);
   handler.current = onCredential;

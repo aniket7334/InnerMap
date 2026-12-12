@@ -8,6 +8,7 @@ import { useConnectivity } from '../hooks/ConnectivityContext';
 import { useRegions } from '../hooks/useRegions';
 import { usableMaps } from '../offline/offlineStart';
 import Icon from './Icon';
+import { askSignIn } from './SignInPrompt';
 import { openOfflineCenter, skipNextModeOpen } from '../offline/offlineCenterEvents';
 import '../styles/connection.css';
 
@@ -27,6 +28,8 @@ export function OfflineModeToggle({ className = '' }) {
   // online: switch offline mode on (its screen opens by itself); offline: show the Offline mode screen
   const onClick = () => {
     if (offlineMode || status === 'offline') return openOfflineCenter();
+    // signed out: offline mode needs downloaded maps, so ask to sign in (a small popup)
+    if (!user) return askSignIn('Offline mode uses the maps you download, so it needs an account. Sign in or create one for free.');
     // going offline: signed in with downloaded maps -> the downloaded map itself (on the area where
     // you are); signed in without maps -> Offline maps (to download one); otherwise the Offline
     // mode screen explains what works

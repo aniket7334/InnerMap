@@ -8,7 +8,7 @@ import { useLocation } from '../hooks/LocationContext';
 import { useSavedLocations } from '../hooks/useSavedLocations';
 import { useRegions } from '../hooks/useRegions';
 import { calculateRoute, offlineCoverage, RouteError } from '../routing/routingManager';
-import { suggestPlaces } from '../services/geocodeService';
+import { searchPlaces, suggestPlaces } from '../services/geocodeService';
 import { searchOffline, searchOnline } from '../search/placeSearch';
 import { formatCoord, formatDistance } from '../maps/geo';
 import Icon from './Icon';
@@ -129,14 +129,28 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
 
   // online: suggestions as you type (a short pause after the last key; an older request is cancelled)
   const searchCtl = useRef(null);
-  const search = async (s = text) => {
+  // explicit: Enter or voice - if the type-ahead service fails then, the regular OpenStreetMap
+  // search is used instead (one search, which its rules allow)
+  const explicitFor = useRef(null); // a voice / Enter search in progress: typing checks leave it alone
+  const search = async (s = text, explicit = false) => {
+    explicitFor.current = explicit ? s.trim() : null;
     searchCtl.current?.abort();
     if (!s.trim() || !online) return;
     const ctl = new AbortController();
     searchCtl.current = ctl;
     setResults((r) => ({ ...r, q: r.q, loading: true, error: null }));
     try {
-      const found = await suggestPlaces(s, { near: position, signal: ctl.signal });
+      let found;
+      try {
+        found = await suggestPlaces(s, { near: position, signal: ctl.signal });
+      } catch (err) {
+        if (ctl.signal.aborted) throw err;
+        if (!explicit) throw new Error('Suggestions aren\u2019t available right now - press Enter to search.');
+        found = (await searchPlaces(s)).map((r) => {
+          const parts = r.name.split(',').map((x) => x.trim());
+          return { id: r.id, name: parts[0], meta: parts.slice(1, 4).join(', '), lat: r.lat, lng: r.lng };
+        });
+      }
       if (ctl.signal.aborted) return;
       setResults({ q: s, items: found, loading: false, error: found.length ? null : `No places found for “${s.trim()}”` });
     } catch (err) {
@@ -147,6 +161,7 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
   useEffect(() => {
     const t = text.trim();
     if (!open || !online || t.length < 2 || COORD_RE.test(text) || t === value?.label) return undefined;
+    if (explicitFor.current === t) return undefined;
     const timer = setTimeout(() => search(text), 300);
     return () => clearTimeout(timer);
   }, [text, open, online]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -182,7 +197,7 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
             if (e.key === 'Enter') {
               e.preventDefault();
               if (coordOk) choose({ label: `${coord[1]}, ${coord[2]}`, lat: Number(coord[1]), lng: Number(coord[2]), kind: 'coords' });
-              else search();
+              else search(text, true);
             } else if (e.key === 'Escape') setOpen(false);
           }}
         />
@@ -195,7 +210,7 @@ export function PlaceField({ label, value, onChange, onPick, picking, places, po
             onResult={(said) => {
               setText(said);
               setOpen(true);
-              search(said);
+              search(said, true);
             }}
           />
         )}

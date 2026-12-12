@@ -18,7 +18,16 @@ export async function suggestPlaces(query, { near = null, signal, limit = 6 } = 
     params.set('lat', near.lat.toFixed(4));
     params.set('lon', near.lng.toFixed(4));
   }
-  const res = await fetch(`${SUGGEST_URL}?${params}`, { signal, headers: { Accept: 'application/json' } });
+  // give up after 6 s (Photon can be slow or down); the caller's signal still cancels it
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  signal?.addEventListener('abort', () => ctl.abort(), { once: true });
+  let res;
+  try {
+    res = await fetch(`${SUGGEST_URL}?${params}`, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) throw new Error(`Place search failed (HTTP ${res.status}).`);
   const data = await res.json();
   const seen = new Set();

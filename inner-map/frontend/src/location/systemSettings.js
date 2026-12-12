@@ -6,10 +6,16 @@ import { registerPlugin } from '@capacitor/core';
 const InnerMapSystem = registerPlugin('InnerMapSystem');
 
 export const isNativeApp = () => Boolean(window.Capacitor?.isNativePlatform?.());
-export const canOpenLocationSettings = isNativeApp;
+// the Expo app (InnerMap inside Expo's web view) passes messages to the phone itself
+const expoApp = () => Boolean(window.__INNERMAP_EXPO__ && window.ReactNativeWebView);
+export const canOpenLocationSettings = () => isNativeApp() || expoApp();
 
 /** Opens Android's Location settings. Resolves true when it opened. */
 export async function openLocationSettings() {
+  if (expoApp()) {
+    window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'openLocationSettings' }));
+    return true;
+  }
   if (!isNativeApp()) return false;
   try {
     await InnerMapSystem.openLocationSettings();

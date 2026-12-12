@@ -9,6 +9,7 @@ import { useMapProvider } from '../hooks/ProviderContext';
 import { currentTheme, setTheme } from '../theme';
 import { MOBILE, MORE_EXTRA, NAV, SECONDARY, STATUS_TEXT } from '../layouts/navItems';
 import Icon from './Icon';
+import { askSignIn } from './SignInPrompt';
 
 // More sheet tiles: one colour each (icon tile tint)
 const TILE_COLOR = {
@@ -33,7 +34,9 @@ export default function MobileBottomNav({ className = '' }) {
   // "limited" (no internet, or the server is down) counts as offline for Explore
   const online = status === 'online';
   const openExplore = () =>
-    online
+    !user && !online
+      ? askSignIn('Offline maps and offline directions need an account.')
+      : online
       ? navigate('/', { state: { openExplore: Date.now() } })
       : navigate('/map', { state: { openDirections: true, offlineStart: { at: Date.now() } } });
   const visible = (item) => !(item.online && offline) && !(item.onlyWhenOpen && pathname !== item.to);
@@ -49,7 +52,7 @@ export default function MobileBottomNav({ className = '' }) {
   // scrolling rows, open dialogs and panels) - there, swipe on the bottom bar instead.
   // The screen edges are left to Android's back gesture.
   const swipeState = useRef({});
-  swipeState.current = { items, pathname, moreOpen, navigate };
+  swipeState.current = { items, pathname, moreOpen, navigate, user };
   useEffect(() => {
     const phone = window.matchMedia?.('(max-width: 820px)');
     let start = null;
@@ -90,6 +93,7 @@ export default function MobileBottomNav({ className = '' }) {
       const next = stops[at + (dx < 0 ? 1 : -1)];
       if (!next) return;
       if (next === 'more') setMoreOpen(true);
+      else if (!s.user && next !== '/') askSignIn('Offline maps and downloads need an account.');
       else s.navigate(next);
     };
     document.addEventListener('touchstart', onStart, { passive: true });
@@ -105,6 +109,12 @@ export default function MobileBottomNav({ className = '' }) {
       key={item.to}
       to={item.to}
       end={item.end}
+      // signed out: only the Earth works without an account; the others ask to sign in
+      onClick={(e) => {
+        if (user || item.to === '/') return;
+        e.preventDefault();
+        askSignIn(`${item.label} needs an account. Sign in to download maps and use them offline.`);
+      }}
       // the 2D map is the offline map: its tab is Offline. While More is open, only More is lit.
       className={({ isActive }) => `bottom-item ${!moreOpen && (isActive || (item.to === '/my-maps' && pathname === '/map')) ? 'active' : ''}`}
     >

@@ -211,7 +211,11 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
   // Online search: suggestions as you type (Photon); a category with no words asks Nominatim once.
   // A newer search cancels the older one.
   const onlineCtl = useRef(null);
-  const runOnline = async (pickFirst = false) => {
+  const explicitFor = useRef(null); // a voice / Enter search in progress: typing checks leave it alone
+  // explicit: Enter, the search button or voice (one search, not type-ahead) - if the type-ahead
+  // service fails then, the regular OpenStreetMap search is used instead
+  const runOnline = async (pickFirst = false, text = q, explicit = pickFirst) => {
+    const q = text.trim();
     if (status === 'offline' || (q.length < 2 && category === 'all')) {
       // offline: Enter / the search button takes the best match from the downloaded data
       if (pickFirst && rows[0]) go(rows[0]);
@@ -220,10 +224,21 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
     onlineCtl.current?.abort();
     const ctl = new AbortController();
     onlineCtl.current = ctl;
-    const key = searchKey;
+    const key = `${q}|${category}|${radius}`;
+    explicitFor.current = explicit ? key : null;
     setOnline((o) => ({ ...o, loading: true, error: null }));
     try {
-      const results = q ? await suggestOnline({ query: q, category, origin, signal: ctl.signal }) : await searchOnline({ query: q, category, origin });
+      let results;
+      if (!q) results = await searchOnline({ query: q, category, origin });
+      else {
+        try {
+          results = await suggestOnline({ query: q, category, origin, signal: ctl.signal });
+        } catch (err) {
+          if (ctl.signal.aborted) throw err;
+          if (!explicit) throw new Error('Suggestions aren\u2019t available right now - press Enter to search.');
+          results = await searchOnline({ query: q, category, origin });
+        }
+      }
       if (ctl.signal.aborted) return;
       const filtered = results.filter((r) => !radius || (r.distance != null && r.distance <= radius));
       setOnline({ key, results: filtered, loading: false, error: filtered.length ? null : `No places found${q ? ` for “${q}”` : ''}.` });
@@ -236,6 +251,7 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
   };
   useEffect(() => {
     if (!open || status === 'offline' || (q.length < 2 && category === 'all') || coords) return undefined;
+    if (explicitFor.current === searchKey) return undefined;
     const t = setTimeout(() => runOnline(false), q ? 300 : 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -334,6 +350,8 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
             setQuery(said);
             setOpen(true);
             setActive(-1);
+            // a spoken place is a whole search: run it now (with the fallback if suggestions fail)
+            runOnline(false, said, true);
           }}
         />
       ) : (

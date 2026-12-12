@@ -71,6 +71,7 @@ import { fillFeatures, fillPlaces, fillRegions, createUserEntities, updateUserEn
 import { getGlobeOfflineStatus, makeGlobeAvailableOffline, removeGlobeOffline } from '../globe/globeOffline';
 import SearchBox from '../components/SearchBox';
 import SearchPlaceCard from '../components/SearchPlaceCard';
+import { askSignIn } from '../components/SignInPrompt';
 import EarthExplore from '../components/EarthExplore';
 import MobileBottomNav from '../components/MobileBottomNav';
 import NavigationView from '../components/NavigationView';
@@ -1567,7 +1568,7 @@ export default function GlobePage() {
     const z = Math.max(3, Math.min(18, Math.round(Math.log2(40000000 / Math.max(camera.height, 1)))));
     return openMap({ focus: { type: 'point', lat: camera.lat, lng: camera.lng, zoom: z, label: 'Earth view', at: Date.now() } });
   };
-  const needAccount = (fn) => () => (uid ? fn() : navigate('/login', { state: { from: '/' } }));
+  const needAccount = (fn) => () => (uid ? fn() : askSignIn('Saving places, downloads and the 2D map tools need an account.'));
 
   // ------------------------------------------------------------ placemarks
   const startPlacemark = (where) => {
@@ -1710,9 +1711,9 @@ export default function GlobePage() {
   const cachingPct = caching?.total ? Math.round((caching.done / caching.total) * 100) : null;
 
   return (
-    <div className={`earth ${nav ? 'is-navigating' : ''} ${creditsOpen ? 'credits-open' : ''} ${user && !nav ? 'with-bottom-nav' : ''}`} ref={pageRef}>
+    <div className={`earth ${nav ? 'is-navigating' : ''} ${creditsOpen ? 'credits-open' : ''} ${!nav ? 'with-bottom-nav' : ''}`} ref={pageRef}>
       {/* phones: the same bottom bar as the rest of the app (hidden while navigating and on desktop) */}
-      {user && !nav && (
+      {!nav && (
         <div className="earth-nav-band">
           <MobileBottomNav className="on-earth" />
         </div>

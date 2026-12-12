@@ -244,7 +244,16 @@ export async function suggestOnline({ query = '', category = 'all', origin = nul
     params.set('lat', origin.lat.toFixed(4));
     params.set('lon', origin.lng.toFixed(4));
   }
-  const res = await fetch(`${SUGGEST_URL}?${params}`, { signal, headers: { Accept: 'application/json' } });
+  // give up after 6 s (Photon can be slow or down); the caller's signal still cancels it
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  signal?.addEventListener('abort', () => ctl.abort(), { once: true });
+  let res;
+  try {
+    res = await fetch(`${SUGGEST_URL}?${params}`, { signal: ctl.signal, headers: { Accept: 'application/json' } });
+  } finally {
+    clearTimeout(timer);
+  }
   if (res.status === 429) throw new Error('The online search service is busy. Try again in a minute.');
   if (!res.ok) throw new Error(`Online search failed (HTTP ${res.status}).`);
   const data = await res.json();

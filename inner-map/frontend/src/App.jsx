@@ -30,6 +30,7 @@ import NotFoundPage from './pages/NotFoundPage';
 import ConnectionNotice from './components/ConnectionNotice';
 import OfflineCenter from './components/OfflineCenter';
 import FlightReminder from './components/FlightReminder';
+import SignInPrompt from './components/SignInPrompt';
 import TravelRecorder from './components/TravelRecorder';
 import RoadDataSync from './components/RoadDataSync';
 
@@ -43,6 +44,7 @@ export default function App() {
           <BrowserRouter>
             <ConnectionNotice />
             <FlightReminder />
+            <SignInPrompt />
             <TravelRecorder />
             <OfflineCenter />
             <RoadDataSync />

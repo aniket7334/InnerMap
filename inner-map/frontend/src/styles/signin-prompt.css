@@ -1,0 +1,99 @@
+/* Sign-in popup (SignInPrompt.jsx): a small card in the middle of the screen. */
+.sip-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3990;
+  background: rgba(2, 6, 23, 0.45);
+}
+.sip {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 4000;
+  width: min(340px, calc(100vw - 32px));
+  transform: translate(-50%, -50%);
+  padding: 26px 22px 14px;
+  border-radius: 24px;
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+  text-align: center;
+  box-shadow: 0 24px 60px -20px rgba(2, 6, 23, 0.6);
+  animation: sip-in 0.2s ease-out;
+}
+@keyframes sip-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%);
+  }
+}
+.sip-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2, #f1f5f9);
+  color: var(--text-2, #334155);
+  cursor: pointer;
+}
+.sip-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.9);
+}
+.sip h2 {
+  margin: 14px 0 6px;
+  font-size: calc(var(--fs-lg, 18px) * 1.05);
+  font-weight: 700;
+}
+.sip p {
+  margin: 0 0 18px;
+  font-size: var(--fs-base, 14px);
+  color: var(--muted, #64748b);
+  line-height: 1.45;
+}
+.sip-actions {
+  display: grid;
+  gap: 10px;
+}
+.sip-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  border-radius: 23px;
+  border: 1px solid var(--border, #e2e8f0);
+  color: #1d4ed8;
+  font-weight: 700;
+  text-decoration: none;
+}
+.sip-btn.primary {
+  border: 0;
+  color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.9);
+}
+.sip-later {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--muted, #64748b);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sip {
+    animation: none;
+  }
+}

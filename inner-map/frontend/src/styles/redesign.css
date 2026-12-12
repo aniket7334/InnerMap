@@ -3746,3 +3746,107 @@ a {
   .pub-btn { height: 36px; padding: 0 12px; font-size: 13px; gap: 6px; }
   .pub-btn-ghost svg { display: none; }
 }
+
+/* ---------- Premium button (Download an area, Sign in): gradient pill with an icon, a soft glow
+   and a light sheen that sweeps across ---------- */
+.btn-premium {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 23px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff !important;
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none !important;
+  white-space: nowrap;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 50%, #7c3aed 100%);
+  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-premium::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.28) 48%, transparent 66%);
+  transform: translateX(-120%);
+  animation: btn-premium-sheen 3.6s ease-in-out infinite;
+}
+@keyframes btn-premium-sheen {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  85%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+.btn-premium:hover {
+  filter: brightness(1.07);
+  box-shadow: 0 14px 28px -12px rgba(79, 70, 229, 1), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.btn-premium:active {
+  transform: scale(0.97);
+}
+.btn-premium:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 3px;
+}
+.btn-premium-sm {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 19px;
+  font-size: var(--fs-sm);
+  gap: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-premium::after {
+    animation: none;
+  }
+}
+
+/* Offline maps, empty list: icon, a line of help and the premium button */
+.om-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 16px 26px;
+  text-align: center;
+}
+.om-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 6px;
+  border-radius: 18px;
+  color: #4f46e5;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(124, 58, 237, 0.16));
+  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.18);
+}
+.om-empty .om-empty-title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--text);
+}
+.om-empty .om-empty-sub {
+  max-width: 280px;
+  margin: 0 0 12px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  line-height: 1.45;
+}

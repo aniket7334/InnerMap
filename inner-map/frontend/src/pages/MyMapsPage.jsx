@@ -481,10 +481,15 @@ export default function MyMapsPage() {
         <section className="panel-section">
           <span className="section-label">On this device ({regions.length})</span>
           {regions.length === 0 ? (
-            <div className="empty">
-              <p>No offline maps yet.</p>
+            <div className="empty om-empty">
+              <span className="om-empty-icon" aria-hidden="true">
+                <Icon name="layers" size={26} />
+              </span>
+              <p className="om-empty-title">No offline maps yet</p>
+              <p className="om-empty-sub">Download a city once and use its map, search and directions without internet.</p>
               {status !== 'offline' && (
-                <Link to="/download" className="btn btn-primary btn-sm">
+                <Link to="/download" className="btn-premium">
+                  <Icon name="download" size={18} />
                   Download an area
                 </Link>
               )}

@@ -1797,7 +1797,8 @@ export default function GlobePage() {
             </>
           ) : (
             <div className="earth-signin">
-              <Link to="/login" className="btn btn-primary btn-sm">
+              <Link to="/login" className="btn-premium btn-premium-sm">
+                <Icon name="user" size={16} />
                 Sign in
               </Link>
               <Link to="/register" className="earth-register">

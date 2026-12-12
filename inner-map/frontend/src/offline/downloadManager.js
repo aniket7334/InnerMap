@@ -438,13 +438,20 @@ export async function exactMapSize(provider, bounds, zFrom, zTo, signal) {
   const base = bundleBase(provider);
   if (!base || !bounds || !(zFrom <= zTo)) return null;
   const q = new URLSearchParams({ south: bounds.south, west: bounds.west, north: bounds.north, east: bounds.east, minzoom: zFrom, maxzoom: zTo });
+  // at most 5 s: the download must not wait on a busy server - without the exact size it starts
+  // with the estimate
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 5000);
+  signal?.addEventListener('abort', () => ctl.abort(), { once: true });
   try {
-    const res = await fetch(`${base}/size?${q}`, { signal, credentials: 'omit', cache: 'no-store' });
+    const res = await fetch(`${base}/size?${q}`, { signal: ctl.signal, credentials: 'omit', cache: 'no-store' });
     if (!res.ok) return null;
     const j = await res.json();
     return Number.isFinite(j.bytes) ? j : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

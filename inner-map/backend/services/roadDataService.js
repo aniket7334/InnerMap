@@ -15,6 +15,7 @@
 // Data: © OpenStreetMap contributors (ODbL), via the Overpass API (light, one-off use per area).
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const { spawn } = require('child_process');
 const config = require('../config/env');
 
@@ -71,6 +72,13 @@ function runNext() {
     cwd: path.join(__dirname, '..'),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+  // lowest CPU priority: on a small server (one shared CPU) the build would otherwise hold up
+  // every map request - e.g. the phone's download of the map that was just prepared
+  try {
+    os.setPriority(child.pid, 19);
+  } catch {
+    /* not allowed here: the build still runs, at normal priority */
+  }
   let tail = '';
   const onData = (d) => {
     const text = d.toString();

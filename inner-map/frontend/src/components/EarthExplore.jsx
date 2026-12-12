@@ -695,10 +695,10 @@ export default function EarthExplore({ uid, online, worldNames, center, getViewB
                 </button>
               )}
               <p className="ex-note">
-                {route.mode === 'online' ? 'Online' : 'Offline'} · {route.providerLabel}
+                {route.mode === 'online' ? 'Online route' : 'Offline route · from your downloaded maps'}
                 {route.fellBack && ' (the internet is not working)'}
               </p>
-              {route.profileNote && <p className="ex-note ex-warn">{route.profileNote}</p>}
+              {route.profileNote && <p className="ex-note ex-warn">{route.profileNote.replace(/ on OpenStreetMap data/g, '').replace(/OpenStreetMap ?/g, '')}</p>}
 
               {alts.length > 1 && (
                 <div className="ex-alts" role="radiogroup" aria-label="Routes">

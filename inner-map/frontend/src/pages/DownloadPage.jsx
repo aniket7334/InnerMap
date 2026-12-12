@@ -638,7 +638,7 @@ export default function DownloadPage() {
                     {prep.status === 'queued'
                       ? 'Waiting for another area to finish.'
                       : prep.phase === 'tiles'
-                        ? `Copying OpenStreetMap data… ${Math.round((prep.progress || 0) * 100)}%`
+                        ? `Copying map data… ${Math.round((prep.progress || 0) * 100)}%`
                         : 'Finding the map data for this area…'}{' '}
                     Usually under a minute for a city. You can stay on this page.
                   </span>
@@ -649,7 +649,7 @@ export default function DownloadPage() {
                     {outsideServerArea
                       ? 'The server has no offline map data for this area yet.'
                       : 'Only part of this area has offline map data on the server.'}{' '}
-                    It can fetch this city’s OpenStreetMap data once - after that it can be downloaded and used offline like the others.
+                    It can fetch this city’s map data once - after that it can be downloaded and used offline like the others.
                   </p>
                   {prep?.status === 'failed' && <p className="error-text small">{prep.error}</p>}
                   {prepTooBig ? (

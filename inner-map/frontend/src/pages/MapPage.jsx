@@ -51,7 +51,7 @@ function PlaceCard({ place, onClose, onSave, onDirections }) {
         </button>
       </div>
       <p className="muted tiny">
-        {place.lat.toFixed(5)}, {place.lng.toFixed(5)} · OpenStreetMap data (no address or opening hours in the offline data)
+        {place.lat.toFixed(5)}, {place.lng.toFixed(5)} · Map data (no address or opening hours in the offline data)
       </p>
       <div className="place-card-actions">
         <button type="button" className="btn btn-sm btn-primary" onClick={onDirections}>

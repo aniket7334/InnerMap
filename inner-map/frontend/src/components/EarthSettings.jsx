@@ -60,7 +60,7 @@ export default function EarthSettings({
           <div className="earth-set-types" role="radiogroup" aria-label="Map type">
             {[
               { id: 'satellite', label: 'Satellite', note: 'Imagery of the Earth from space', swatch: 'satellite' },
-              { id: 'map', label: 'Map', note: 'Street map with names (OpenStreetMap; whole world when online)', swatch: 'default' },
+              { id: 'map', label: 'Map', note: 'Street map with names (whole world when online)', swatch: 'default' },
             ].map((t) => (
               <button
                 key={t.id}

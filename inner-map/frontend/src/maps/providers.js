@@ -70,7 +70,7 @@ list.push(
   define({
     id: 'local-vector',
     label: 'Inner Map Offline',
-    description: 'OpenStreetMap data from your Inner Map server. Can be downloaded for offline use.',
+    description: 'Map data from your Inner Map server. Can be downloaded for offline use.',
     kind: 'vector',
     url: vectorUrl,
     metadataUrl: env.VITE_VECTOR_METADATA_URL || '/tiles/vector/metadata',

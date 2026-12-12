@@ -174,15 +174,15 @@ function ViewInfo({ view }) {
       SATELLITE_SOURCE.resolution && `Resolution: ${SATELLITE_SOURCE.resolution}`,
       SATELLITE_SOURCE.licenceNote && `Licence: ${SATELLITE_SOURCE.licenceNote}`,
       HIRES_IMAGERY_SOURCE && `Close up (zoom ${HIRES_IMAGERY_SOURCE.minZoom}+), when online: ${HIRES_IMAGERY_SOURCE.label}, sharp enough to see single buildings. Online viewing only - it cannot be downloaded; offline the imagery above is shown.`,
-      'Labels: OpenStreetMap (Inner Map vector data).',
+      'Labels: Inner Map map data.',
     ].filter(Boolean);
   } else if (view === 'terrain') {
     title = 'Terrain · hill shading';
     detail = [TERRAIN_SOURCE.description, 'Relief is exaggerated at low zoom so hills stay visible. The elevation under the cursor is shown at the bottom.'];
   } else {
-    title = 'Transit · OpenStreetMap';
+    title = 'Transit';
     detail = [
-      'Railway, metro, monorail and ferry lines with stations and stops from OpenStreetMap.',
+      'Railway, metro, monorail and ferry lines with stations and stops.',
       'Bus route lines are not in the map data, so only bus stops are shown. No timetable (GTFS) data is configured.',
     ];
   }
@@ -601,7 +601,7 @@ export default function MapView({
         if (worldFill) {
           return {
             id: 'online-fill',
-            text: `Online map (OpenStreetMap): needs internet. To use this place offline, download it - the server first prepares its map data. Offline areas now: ${dataAreas.map((a) => a.name).join(', ')}.`,
+            text: `Online map: needs internet. To use this place offline, download it - the server first prepares its map data. Offline areas now: ${dataAreas.map((a) => a.name).join(', ')}.`,
             action: onDownloadArea ? { label: 'Download this area', download: true } : null,
           };
         }

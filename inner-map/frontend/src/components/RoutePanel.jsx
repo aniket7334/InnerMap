@@ -627,7 +627,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
               {route?.fellBack
                 ? 'The internet is not working, so this route was calculated on this device from downloaded road data.'
                 : (route ? route.mode : plannedMode) === 'online'
-                ? 'Calculated online from OpenStreetMap road data by the routing service.'
+                ? 'Calculated online by the routing service.'
                 : coverage.length
                   ? `Calculated on this device from downloaded road data: ${coverage.map((c) => c.name).join(', ')}.`
                   : 'No road data on this device yet - offline directions need it. While online: Offline maps → ⋮ next to the map → Add road data.'}
@@ -685,7 +685,7 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
                       <span className="rp-list-text">
                         <strong>{it.name}</strong>
                         <small>
-                          {[it.type, it.address].filter(Boolean).join(' · ') || (it.source === 'offline' ? 'Downloaded map data' : 'OpenStreetMap')}
+                          {[it.type, it.address].filter(Boolean).join(' · ') || (it.source === 'offline' ? 'Downloaded map data' : 'Place')}
                         </small>
                       </span>
                       {it.distance != null && <span className="rp-dist">{formatDistance(it.distance)}</span>}
@@ -768,13 +768,13 @@ export default function RoutePanel({ userId, pick, setPick, picked, onResult, on
             <span>{end?.label || 'Destination'}</span>
           </div>
           <p className="rp-note">
-            {route.mode === 'online' ? 'Online' : 'Offline'} · {route.providerLabel}
+            {route.mode === 'online' ? 'Online route' : 'Offline route · from your downloaded maps'}
             {route.durationIsEstimate ? ' · time estimated from road types, without live traffic' : ''}
             {route.snapped && (route.snapped.start.offset > 30 || route.snapped.end.offset > 30)
               ? ` · joined the nearest road ${Math.max(route.snapped.start.offset, route.snapped.end.offset)} m away`
               : ''}
           </p>
-          {route.profileNote && <p className={`route-note ${route.profileFallback ? 'warn' : ''}`}>{route.profileNote}</p>}
+          {route.profileNote && <p className={`route-note ${route.profileFallback ? 'warn' : ''}`}>{route.profileNote.replace(/ on OpenStreetMap data/g, '').replace(/OpenStreetMap ?/g, '')}</p>}
           {onStartNavigation && (
             <button
               type="button"

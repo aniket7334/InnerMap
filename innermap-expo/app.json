@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "InnerMap",
+    "slug": "innermap-expo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/innermap-icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.innermap.expo",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "InnerMap shows where you are on the map and guides you along your route."
+      }
+    },
+    "android": {
+      "package": "com.innermap.expo",
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff",
+        "foregroundImage": "./assets/innermap-icon.png"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "InnerMap shows where you are on the map and guides you along your route."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "InnerMap listens when you search by voice.",
+          "speechRecognitionPermission": "InnerMap turns what you say into a place to search for."
+        }
+      ]
+    ],
+    "backgroundColor": "#05070d"
+  }
+}

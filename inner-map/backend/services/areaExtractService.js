@@ -19,7 +19,8 @@ const BUILD_BASE = 'https://build.protomaps.com/';
 const MAX_ZOOM = 15; // Protomaps basemap data is complete at z15
 const MERGE_GAP = 256 * 1024; // join nearby byte ranges into one request
 const MAX_REQUEST = 16 * 1024 * 1024;
-const PARALLEL = 4;
+const PARALLEL = 8; // tile data: parallel range requests
+const INDEX_PARALLEL = 12; // directories: looked up in parallel, level by level
 const HEADER_BYTES = 127;
 const ROOT_LIMIT = 16384 - HEADER_BYTES; // header + root directory fit in the first 16 KB
 
@@ -246,26 +247,40 @@ async function extractArea({ bounds, outFile, name, onProgress = () => {}, build
   const loadDir = async (offset, length) => decompress(await fetchRange(url, offset, length), header.internalCompression);
   const root = parseDirectory(await loadDir(header.rootOffset, header.rootLength));
   const wanted = tileIdsIn(bounds, MAX_ZOOM);
-  const found = []; // { tileId, srcOffset, length }
-  for (let i = 0; i < wanted.length; i += 1) {
-    const id = wanted[i];
-    let entries = root;
-    for (let depth = 0; depth < 4; depth += 1) {
-      const e = findEntry(entries, id);
-      if (!e) {
-        entries = null;
-        break;
-      }
+  // Level by level: resolve every wanted tile in the directories already loaded, then load all the
+  // leaf directories the next level needs at once (in parallel) - not one request after another.
+  let found = []; // { tileId, srcOffset, length }
+  let pending = wanted.map((id) => ({ id, entries: root }));
+  let dirsLoaded = 0;
+  for (let depth = 0; depth < 4 && pending.length; depth += 1) {
+    const need = new Map(); // leaf offset -> length
+    const next = [];
+    for (const p of pending) {
+      const e = findEntry(p.entries, p.id);
+      if (!e) continue;
       if (e.runLength > 0) {
-        if (id < e.tileId + e.runLength) found.push({ tileId: id, srcOffset: e.offset, length: e.length });
-        break;
+        if (p.id < e.tileId + e.runLength) found.push({ tileId: p.id, srcOffset: e.offset, length: e.length });
+        continue;
       }
-      const key = e.offset;
-      if (!leafCache.has(key)) leafCache.set(key, parseDirectory(await loadDir(header.leafOffset + e.offset, e.length)));
-      entries = leafCache.get(key);
+      if (!leafCache.has(e.offset)) need.set(e.offset, e.length);
+      next.push({ id: p.id, key: e.offset });
     }
-    if (i % 200 === 0) onProgress({ phase: 'index', done: i, total: wanted.length });
+    const keys = [...need.keys()];
+    let k = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(INDEX_PARALLEL, keys.length) }, async () => {
+        while (k < keys.length) {
+          const key = keys[k];
+          k += 1;
+          leafCache.set(key, parseDirectory(await loadDir(header.leafOffset + key, need.get(key))));
+          dirsLoaded += 1;
+          onProgress({ phase: 'index', done: dirsLoaded, total: dirsLoaded + keys.length - k });
+        }
+      })
+    );
+    pending = next.map((p) => ({ id: p.id, entries: leafCache.get(p.key) }));
   }
+  found = found.sort((a, b) => a.tileId - b.tileId);
   if (!found.length) throw new Error('The map build has no data for this area');
 
   // 2. Download the tile bytes in a few large range requests.

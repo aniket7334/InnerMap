@@ -180,7 +180,6 @@ export default function App() {
               setFailed(true);
             }}
             geolocationEnabled
-            webviewDebuggingEnabled
             javaScriptEnabled
             domStorageEnabled
             cacheEnabled

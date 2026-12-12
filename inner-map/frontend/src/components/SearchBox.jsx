@@ -190,6 +190,12 @@ export default function SearchBox({ onNavigate, onSelect, variant = 'bar', searc
     out.push(...offline.results);
     // online suggestions: the latest stay while the next ones load, so the list doesn't flicker
     if (status !== 'offline' && (online.key === searchKey || online.loading) && (q.length >= 2 || category !== 'all')) out.push(...online.results);
+    // a place named exactly what was said or typed comes first ("Nashik" before "Madhu Nashikkar Rd")
+    const exact = q.toLowerCase();
+    if (exact.length >= 2) {
+      const isExact = (r) => (r.name || '').trim().toLowerCase() === exact;
+      return [...out.filter(isExact), ...out.filter((r) => !isExact(r))];
+    }
     return out;
   }, [coords, category, locations, q, origin, radius, regions, features, offline.results, online, searchKey, status]);
 

@@ -3870,3 +3870,22 @@ a {
     z-index: 1000;
   }
 }
+
+/* Phones: the map's notes ("Online map: needs internet…") span the map instead of being squeezed
+   into half its width (left: 50% + translate let them grow only to half) */
+@media (max-width: 820px) {
+  .map-notice {
+    left: 12px;
+    right: 12px;
+    bottom: 64px; /* above the map-style button in the bottom-left corner */
+    transform: none;
+    max-width: none;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    line-height: 1.4;
+  }
+  .map-notice > span {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+}

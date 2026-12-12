@@ -974,7 +974,8 @@ a {
   .shell,
   .shell.sidebar-collapsed {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--toolbar-h) minmax(0, 1fr) var(--bottom-nav-h);
+    /* the top row also holds the status bar on edge-to-edge phones (the Expo app) */
+    grid-template-rows: calc(var(--toolbar-h) + env(safe-area-inset-top)) minmax(0, 1fr) var(--bottom-nav-h);
     grid-template-areas:
       'toolbar'
       'main'
@@ -2277,7 +2278,7 @@ a {
     box-shadow: 0 -10px 24px -16px rgba(15, 23, 42, 0.4);
   }
   .dl-workspace .preview-switch {
-    top: 10px;
+    top: 14px; /* a clear gap under the top bar and its search */
     max-width: calc(100% - 70px);
     left: 10px;
     transform: none;
@@ -2548,15 +2549,16 @@ a {
 @media (max-width: 820px) {
   /* Offline maps: the suggestions open under the search card, so the search stays visible */
   .omx .search.search-offline .search-panel {
-    /* the top bar also holds the status bar on edge-to-edge phones (the Expo app) */
-    top: calc(var(--toolbar-h) + 66px + env(safe-area-inset-top));
-    max-height: calc(100dvh - var(--toolbar-h) - 66px - env(safe-area-inset-top) - var(--bottom-nav-h) - 16px);
+    /* attached under the search box itself, so it follows it on any phone (status bar or not) */
+    position: absolute;
+    top: calc(100% + 10px);
+    max-height: min(62dvh, 520px);
   }
 }
 @media (max-width: 820px) {
   .omx .search.search-offline .search-panel {
-    left: 8px;
-    right: 8px;
+    left: -8px;
+    right: -8px;
     width: auto;
     min-width: 0;
   }
@@ -3849,4 +3851,22 @@ a {
   font-size: var(--fs-sm);
   color: var(--muted);
   line-height: 1.45;
+}
+
+/* ---------- Phones: the 2D map's search suggestions open right under its search box ----------
+   (attached to the box, so they follow it on any phone, with or without a status bar inside the
+   app), across the row up to the screen's right edge, and above the map's button column. */
+@media (max-width: 820px) {
+  .search-map .search-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: -4px;
+    right: calc(-100vw + 100% + 16px);
+    width: auto;
+    min-width: 0;
+    max-height: min(60dvh, 500px);
+  }
+  .map-ctrl:has(.search-panel) {
+    z-index: 1000;
+  }
 }

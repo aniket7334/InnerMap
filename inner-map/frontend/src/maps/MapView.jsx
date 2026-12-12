@@ -284,8 +284,10 @@ export default function MapView({
 
   // Can the active provider's tiles be fetched right now? Our own server's tiles need the
   // API to be reachable; external providers only need internet. Unknown until first check.
+  // (Offline - no internet, or offline mode on - is never "reachable", checked or not: outside the
+  // downloaded areas the map then says "not downloaded", not "no map data on the server".)
   const reachable =
-    !lastChecked || status === 'online' || (status === 'limited' && !provider.servedByApp);
+    status !== 'offline' && (!lastChecked || status === 'online' || (status === 'limited' && !provider.servedByApp));
 
   // Downloaded areas of THIS provider that actually contain tiles.
   const storedRegions = useMemo(

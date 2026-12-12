@@ -2914,7 +2914,8 @@ html.no-scroll body {
 @media (max-width: 820px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--toolbar-h) minmax(0, 1fr) var(--bottom-nav-h);
+    /* the top row also holds the status bar on edge-to-edge phones (the Expo app) */
+    grid-template-rows: calc(var(--toolbar-h) + env(safe-area-inset-top)) minmax(0, 1fr) var(--bottom-nav-h);
     grid-template-areas: 'toolbar' 'main' 'bottom';
   }
   .sidebar {

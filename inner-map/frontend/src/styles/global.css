@@ -2941,9 +2941,9 @@ html.no-scroll body {
     left: 8px;
     right: 8px;
     /* below the top bar, which also holds the status bar on edge-to-edge phones */
-    top: calc(var(--toolbar-h) + 4px + env(safe-area-inset-top));
+    top: calc(var(--toolbar-h) + 14px + env(safe-area-inset-top));
     min-width: 0;
-    max-height: calc(100dvh - var(--toolbar-h) - env(safe-area-inset-top) - var(--bottom-nav-h) - 16px);
+    max-height: calc(100dvh - var(--toolbar-h) - env(safe-area-inset-top) - var(--bottom-nav-h) - 26px);
   }
   .toolbar-status {
     gap: 8px;

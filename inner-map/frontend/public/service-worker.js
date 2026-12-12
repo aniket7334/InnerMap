@@ -7,7 +7,7 @@
  *
  * Bump CACHE_VERSION when you change this file's caching rules.
  */
-const CACHE_VERSION = 'v5'; // v5: /data/ files network-first (world names)
+const CACHE_VERSION = 'v6'; // v6: page loads always ask the server (no stale browser copy of the page)
 const SHELL_CACHE = `inner-map-shell-${CACHE_VERSION}`;
 const SHELL_URLS = ['/', '/index.html', '/manifest.json', '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
@@ -117,7 +117,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         try {
-          const fresh = await fetch(request);
+          // ask the server every time (not the browser's own copy), so a new version shows at once
+          const fresh = await fetch(request, { cache: 'no-cache' });
           const cache = await caches.open(SHELL_CACHE);
           cache.put('/index.html', fresh.clone());
           return fresh;

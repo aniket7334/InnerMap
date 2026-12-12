@@ -2940,9 +2940,10 @@ html.no-scroll body {
     position: fixed;
     left: 8px;
     right: 8px;
-    top: calc(var(--toolbar-h) + 4px);
+    /* below the top bar, which also holds the status bar on edge-to-edge phones */
+    top: calc(var(--toolbar-h) + 4px + env(safe-area-inset-top));
     min-width: 0;
-    max-height: calc(100dvh - var(--toolbar-h) - var(--bottom-nav-h) - 16px);
+    max-height: calc(100dvh - var(--toolbar-h) - env(safe-area-inset-top) - var(--bottom-nav-h) - 16px);
   }
   .toolbar-status {
     gap: 8px;
@@ -5216,6 +5217,17 @@ html.no-scroll body {
   }
   .auth2-head h1 {
     font-size: 22px;
+  }
+}
+/* phones: the top bar (Log in / Create account) sits a little below the screen's top edge and
+   below the status bar on edge-to-edge phones */
+@media (max-width: 820px) {
+  .public-header {
+    padding-top: calc(8px + env(safe-area-inset-top));
+    padding-bottom: 6px;
+  }
+  .public-header .brand span {
+    white-space: nowrap;
   }
 }
 @media (max-width: 360px) {
